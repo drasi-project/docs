@@ -1,0 +1,79 @@
+# Copyright 2026 The Drasi Authors.
+# Licensed under the Apache License, Version 2.0.
+
+# A Drasi Server configuration with one instance, described by its graph
+# definition. It replaces the generator `examples/native-sqlite.rs`.
+# The plugins its definition names must be installed in the plugins directory.
+# Parameters without a default are read from the environment variables of the
+# same name (SQLITE_DATABASE, SQLITE_REST_PORT, SQLITE_INDEX_DIR).
+
+apiVersion: drasi.io/v1
+host: 0.0.0.0
+port: 8080
+logLevel: info
+persistConfig: false
+
+instances:
+  # The source's journal and the queries' persistent indexes are kept under
+  # their component IDs; predictable component IDs give each component the
+  # same ID, and its data, at every start.
+  - predictableComponentIds: true
+    definition:
+      version: 1
+      parameters:
+        SQLITE_DATABASE:
+          description: The existing SQLite database file (the generator's <database> argument).
+          env: SQLITE_DATABASE
+        SQLITE_REST_PORT:
+          description: The source's REST API port on 127.0.0.1 (the generator's <source-rest-port> argument).
+          env: SQLITE_REST_PORT
+        SQLITE_INDEX_DIR:
+          description: The persistent index directory (the generator's <index-directory> argument).
+          env: SQLITE_INDEX_DIR
+      instance:
+        id: server-sqlite
+      defaults:
+        stateStore: indexes
+        pipeCapacity: 8
+        bootstrapPipeCapacity: 8
+      stateStores:
+        indexes:
+          kind: drasi.state-store/rocksdb
+          config:
+            path: ${param:SQLITE_INDEX_DIR}
+      sources:
+        source:
+          kind: drasi.source/sqlite-replay-transactions
+          bootstrap:
+            provider: source-bootstrap
+          config:
+            path: ${param:SQLITE_DATABASE}
+            tables: [items]
+            maxTransactionChanges: 64
+            maxTransactionBytes: 1048576
+            maxTransactionDurationMs: 5000
+            maxSqlBytes: 65536
+            commandCapacity: 8
+            outputCapacity: 4
+            shutdownTimeoutMs: 5000
+            restApi: true
+            restHost: 127.0.0.1
+            restPort: ${param:SQLITE_REST_PORT}
+            pageSize: 64
+            coordinatedSnapshot: true
+            maxJournalTransactions: 16
+            maxJournalBytes: 8388608
+      bootstrapProviders:
+        source-bootstrap:
+          kind: drasi.bootstrap-provider/sqlite-coordinated
+      continuousModels:
+        first:
+          kind: drasi.continuous-model/query
+          inputs: [source]
+          config:
+            query: MATCH (n:items) RETURN n.id AS id,n.value AS value
+            sourceTransactions:
+              maxChanges: 64
+              maxBytes: 1048576
+              maxDurationMs: 5000
+            outboxCapacity: 32

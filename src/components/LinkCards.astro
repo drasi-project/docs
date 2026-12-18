@@ -1,0 +1,29 @@
+---
+interface Item {
+  title: string;
+  href: string;
+  body: string;
+  label?: string;
+}
+
+interface Props {
+  items: Item[];
+  columns?: 2 | 3 | 4;
+}
+
+import { sitePath } from '../lib/paths';
+
+const { items, columns = 3 } = Astro.props;
+---
+
+<div class="cards-container not-content">
+  <ul class:list={['link-cards', `link-cards--${columns}`]} role="list">
+    {items.map((item) => <li>
+      <a href={sitePath(item.href)}>
+        {item.label && <span class="link-card-label">{item.label}</span>}
+        <strong>{item.title}</strong>
+        <span class="link-card-body">{item.body}</span>
+      </a>
+    </li>)}
+  </ul>
+</div>

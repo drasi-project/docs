@@ -1,0 +1,15 @@
+# Copyright 2026 The Drasi Authors.
+# Licensed under the Apache License, Version 2.0.
+name: inactive-senders
+kind: drasi.continuous-model/query
+inputs: [my-postgres]
+config:
+  query: |
+    MATCH (m:Message)
+    WITH m.From AS MessageFrom, max(drasi.changeDateTime(m)) AS LastMessageTimestamp
+    WHERE LastMessageTimestamp <= datetime.realtime() - duration({ seconds: 20 })
+      OR drasi.trueLater(LastMessageTimestamp <= datetime.realtime() - duration({ seconds: 20 }),
+                         LastMessageTimestamp + duration({ seconds: 20 }))
+    RETURN MessageFrom, LastMessageTimestamp
+  result:
+    label: InactiveSender

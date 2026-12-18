@@ -1,0 +1,107 @@
+# Copyright 2025 The Drasi Authors.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# =============================================================================
+# Advanced Features - Persistent Storage
+# =============================================================================
+#
+# The queries keep their state in a RocksDB store (`indexes`), so their
+# results survive a restart without being rebuilt:
+#
+# - `defaults.stateStore.continuousModels` puts every continuous model's state in
+#   `indexes`.
+# - A persistent query must be able to resume its input after a restart. The
+#   mock source numbers its changes again in each process, so the queries read
+#   it through a persistent `qos` channel in the same store, which keeps a
+#   read position for each of them.
+# - Persistent data is keyed by its owner's ID, so the instance keeps its
+#   configuration, with the component IDs, in a persistent configuration
+#   store (`configurationStore`). The definition seeds it on the first start;
+#   after that the stored configuration is used, and API changes are written
+#   back to this file (`persistConfig`).
+#
+# Run with: cargo run -- --config examples/configs/05-advanced-features/persistent-storage.yaml
+
+apiVersion: drasi.io/v1
+host: "0.0.0.0"
+port: 8080
+logLevel: info
+persistConfig: true  # Also persist config changes via API
+
+autoInstallPlugins: false
+plugins:
+  - ref: plugin/continuous-model-query
+  - ref: plugin/mock
+  - ref: plugin/reaction-log
+
+# Each instance is described by its graph definition.
+instances:
+  - configurationStore:
+      kind: redb
+      path: ./data/persistent-storage-demo/configuration.redb
+      keyFile: ./data/persistent-storage-demo/configuration.key
+    definition:
+      version: 1
+      instance:
+        id: persistent-storage-demo
+      defaults:
+        stateStore:
+          continuousModels: indexes
+      stateStores:
+        indexes:
+          kind: drasi.state-store/rocksdb
+          config:
+            path: ./data/persistent-storage-demo/index
+      sources:
+        persistent-source:
+          kind: drasi.source/mock
+          config:
+            dataType:
+              type: generic
+            intervalMs: 2000
+      continuousModels:
+        persisted-query:
+          kind: drasi.continuous-model/query
+          inputs:
+            - from: persistent-source
+              pipe: {kind: qos, stateStore: indexes, capacity: 10000}
+          config:
+            query: |
+              MATCH (n)
+              RETURN n.id AS Id, n.value AS Value
+        running-totals:
+          kind: drasi.continuous-model/query
+          inputs:
+            - from: persistent-source
+              pipe: {kind: qos, stateStore: indexes, capacity: 10000}
+          config:
+            query: |
+              MATCH (n)
+              RETURN count(n) AS TotalRecords, sum(n.value) AS TotalValue
+      reactions:
+        persistence-demo-log:
+          kind: drasi.reaction/log
+          inputs: [persisted-query, running-totals]
+          config:
+            routes:
+              persisted-query:
+                added:
+                  template: '[PERSISTENT] persisted-query: + Id={{after.Id}} Value={{after.Value}}'
+                updated:
+                  template: '[PERSISTENT] persisted-query: ~ Id={{after.Id}} Value={{after.Value}}'
+              running-totals:
+                added:
+                  template: '[PERSISTENT] running-totals: + Records={{after.TotalRecords}} Sum={{after.TotalValue}}'
+                updated:
+                  template: '[PERSISTENT] running-totals: ~ Records={{after.TotalRecords}} Sum={{after.TotalValue}}'

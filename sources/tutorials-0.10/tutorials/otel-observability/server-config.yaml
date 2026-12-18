@@ -1,0 +1,381 @@
+# Copyright 2026 The Drasi Authors.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# =============================================================================
+# Drasi Server - OTel Observability Tutorial
+# =============================================================================
+# Correlates Kubernetes Deployments, OTel-projected service health, and a
+# PostgreSQL SLO policy. Mock store services export OTLP through an in-cluster
+# Collector; seven queries share health and heartbeat calculations. The
+# Deployments reach an HTTP source through a small relay (scripts/demo.py runs
+# ../../scripts/k8s_relay.py), rather than using the Kubernetes source plugin.
+# =============================================================================
+
+apiVersion: drasi.io/v1
+host: "${SERVER_HOST:-127.0.0.1}"
+port: ${SERVER_PORT:-8380}
+logLevel: "${LOG_LEVEL:-info}"
+persistConfig: false
+
+# Only matching, hash-verified local libraries from scripts/demo.py build.
+autoInstallPlugins: false
+
+# Server's own metrics, in Prometheus text format at /metrics on the API port
+# (python3 scripts/demo.py metrics summarizes them). Inspection adds the
+# read-only GET /api/v1/telemetry, which shows what is active.
+telemetry:
+  profile: basic
+  inspection:
+    enabled: true
+  metrics:
+    backend: prometheus
+    prometheus:
+      path: /metrics
+
+instances:
+  # The `slo` source keeps its replication position in the durable store under
+  # its component ID. Predictable IDs give it the same ID at every start, so it
+  # finds that position again.
+  - predictableComponentIds: true
+    definition:
+      version: 1
+      instance:
+        id: otel-observability-server
+        telemetry:
+          profile: basic
+
+      # The PostgreSQL source keeps its position in its replication slot here
+      # (RocksDB, under .runtime/data).
+      stateStores:
+        durable:
+          kind: drasi.state-store/rocksdb
+          config:
+            path: ./data/durable
+
+# =============================================================================
+# Sources
+# =============================================================================
+      sources:
+        slo:
+          kind: drasi.source/postgres-changes
+          stateStore: durable
+          bootstrap:
+            provider: slo-bootstrap
+          config:
+            host: 127.0.0.1
+            port: ${env:POSTGRES_PORT:-5732}
+            database: otel_observability
+            user: drasi_user
+            password: ${env:POSTGRES_PASSWORD}
+            sslMode: disable
+            publication: drasi_otel_observability_pub
+            coordinatedSnapshot: true
+            persistent: true
+            tables: [service_slo_policy]
+            tableKeys:
+              - table: service_slo_policy
+                keyColumns: [service_name, metric_name]
+
+        # The Deployments of the store namespace. The relay watches them with
+        # kubectl and sends each change here through Server's push route: a
+        # `Deployment` node with name, namespace, labels and replicas. The
+        # source keeps nothing: after a restart the relay sends them again.
+        k8s:
+          kind: drasi.source/http
+          config:
+            host: 127.0.0.1
+            port: ${env:K8S_SOURCE_PORT:-8382}
+
+        # No bootstrap: late readers wait for the next OTLP export. The mock
+        # services keep sending, so the graph fills in within a few seconds.
+        # The in-cluster Collector reaches this listener through the host
+        # gateway, so it listens on every address and requires a token, which
+        # scripts/demo.py generates for each run and gives the Collector.
+        otel:
+          kind: drasi.source/otel
+          config:
+            host: 0.0.0.0
+            protocols: [grpc]
+            grpcPort: ${env:OTEL_GRPC_PORT:-14317}
+            authToken: ${env:OTEL_AUTH_TOKEN}
+            metricAllowlist: [latency_p99_ms, health.heartbeat]
+            heartbeatMetric: health.heartbeat
+            destinationAttributes: [peer.service]
+            spanKinds: [CLIENT]
+            dependencyTtlMs: 60000
+
+      bootstrapProviders:
+        # Paired with slo: reads the existing rows with the source's settings.
+        slo-bootstrap:
+          kind: drasi.bootstrap-provider/postgres-coordinated-changes
+
+# =============================================================================
+# Continuous Queries
+# =============================================================================
+      continuousModels:
+        # Always-on view of the current deployment + live p99. Used by the
+        # dashboard even when no SLO alert is firing.
+        current-health:
+          kind: drasi.continuous-model/query
+          inputs:
+            - from: k8s
+              config:
+                pipeline: [promote-version]
+            - otel
+          config:
+            middleware:
+              - kind: promote
+                name: promote-version
+                config:
+                  mappings:
+                    - path: $.labels.version
+                      targetName: version
+                  onError: skip
+            joins:
+              - id: RUNS
+                keys:
+                  - {label: Deployment, property: name}
+                  - {label: Service, property: name}
+            query: |
+              MATCH (d:Deployment)-[:RUNS]->(s:Service)-[:REPORTS]->(m:Metric)
+              WHERE m.name = 'latency_p99_ms'
+              RETURN
+                s.version AS deployVersion,
+                d.version AS rolloutVersion,
+                s.name AS service,
+                m.name AS metricName,
+                m.value AS latencyMs
+            result:
+              label: ServiceHealth
+
+        # Checkout only: the dashboard's checkout table would otherwise combine
+        # the frontend and payments rows with checkout's.
+        checkout-health:
+          kind: drasi.continuous-model/query
+          inputs: [current-health]
+          config:
+            query: |
+              MATCH (h:ServiceHealth)
+              WHERE h.service = 'checkout'
+              RETURN
+                h.deployVersion AS deployVersion,
+                h.service AS service,
+                h.latencyMs AS latencyMs
+            result:
+              label: CheckoutHealth
+
+        # Fire only after a service's p99 stays above its policy threshold for
+        # five seconds while the reported version matches the rollout.
+        slo-alert:
+          kind: drasi.continuous-model/query
+          inputs: [current-health, slo]
+          config:
+            joins:
+              - id: GOVERNED_BY
+                keys:
+                  - {label: ServiceHealth, property: service}
+                  - {label: service_slo_policy, property: service_name}
+            query: |
+              MATCH (h:ServiceHealth)-[:GOVERNED_BY]->(p:service_slo_policy)
+              WHERE h.metricName = p.metric_name
+                AND drasi.trueFor(
+                  h.deployVersion = h.rolloutVersion AND h.latencyMs > p.threshold_ms,
+                  duration({ seconds: 5 })
+                )
+              RETURN
+                h.deployVersion AS deployVersion,
+                h.service AS service,
+                h.latencyMs AS latencyMs,
+                p.threshold_ms AS thresholdMs
+            result:
+              label: SloAlert
+
+        # Notification view of slo-alert for the optional webhook reaction. It
+        # keeps only fields that stay the same while an alert lasts, so a new
+        # latency sample does not change this result; only the start or end of
+        # an alert, or a change of version or threshold, does.
+        slo-alert-notices:
+          kind: drasi.continuous-model/query
+          inputs: [slo-alert]
+          config:
+            query: |
+              MATCH (a:SloAlert)
+              RETURN
+                a.service AS service,
+                a.deployVersion AS deployVersion,
+                a.thresholdMs AS thresholdMs
+
+        service-dependencies:
+          kind: drasi.continuous-model/query
+          inputs: [otel]
+          config:
+            query: |
+              MATCH (a:Service)-[:DEPENDS_ON]->(b:Service)
+              RETURN a.name AS fromService, b.name AS toService
+            result:
+              label: ServiceDependency
+
+        # Live pulse. value > 0 is on; 0 is an explicit /heartbeat/off.
+        checkout-heartbeat:
+          kind: drasi.continuous-model/query
+          inputs: [otel]
+          config:
+            query: |
+              MATCH (svc:Service)-[:REPORTS]->(m:Metric)
+              WHERE svc.name = 'checkout'
+                AND m.name = 'health.heartbeat'
+              RETURN
+                svc.name AS service,
+                m.value AS pulse,
+                m.receivedAt AS lastSeen
+            result:
+              label: CheckoutHeartbeat
+
+        # Missing when checkout sends pulse 0, or when the last pulse is older
+        # than 10 seconds (process gone, no export at all).
+        missing-heartbeat:
+          kind: drasi.continuous-model/query
+          inputs: [checkout-heartbeat]
+          config:
+            query: |
+              MATCH (h:CheckoutHeartbeat)
+              WHERE (
+                      h.pulse <= 0
+                      OR drasi.trueNowOrLater(
+                           datetime(h.lastSeen) <= (datetime.realtime() - duration({ seconds: 10 })),
+                           datetime(h.lastSeen) + duration({ seconds: 10 })
+                         )
+                    )
+              RETURN h.service AS service
+            result:
+              label: MissingHeartbeat
+
+# =============================================================================
+# Reactions
+# =============================================================================
+      reactions:
+        # SSE reaction - serves seven queries to the dashboard page
+        # (python3 scripts/demo.py dashboard): GET /snapshot/<query> returns a
+        # query's current rows and GET /events streams every change.
+        dashboard:
+          kind: drasi.reaction/sse
+          inputs:
+            - current-health
+            - checkout-health
+            - slo-alert
+            - slo-alert-notices
+            - service-dependencies
+            - checkout-heartbeat
+            - missing-heartbeat
+          config:
+            host: 127.0.0.1
+            port: ${env:DASHBOARD_SSE_PORT:-8381}
+            heartbeatIntervalMs: 15000
+            # The dashboard page's origin; scripts/demo.py sets it from DASHBOARD_PORT.
+            corsAllowedOrigins: ["${env:DASHBOARD_ORIGIN:-http://127.0.0.1:3000}"]
+
+        # Log reaction - prints alert activity to the server console. Routes
+        # are keyed by the input's name.
+        console-log:
+          kind: drasi.reaction/log
+          inputs: [slo-alert, service-dependencies, missing-heartbeat]
+          config:
+            output: stdout
+            routes:
+              slo-alert:
+                added:
+                  template: "SLO ALERT {{after.service}} {{after.deployVersion}}: p99 {{after.latencyMs}} ms > {{after.thresholdMs}} ms"
+                updated:
+                  template: "SLO ALERT {{after.service}} {{after.deployVersion}}: p99 {{after.latencyMs}} ms > {{after.thresholdMs}} ms"
+                deleted:
+                  template: "SLO RECOVERED {{before.service}} {{before.deployVersion}}"
+              service-dependencies:
+                added:
+                  template: "DEPENDENCY {{after.fromService}} -> {{after.toService}}"
+                updated:
+                  template: "DEPENDENCY {{after.fromService}} -> {{after.toService}}"
+                deleted:
+                  template: "DEPENDENCY EXPIRED {{before.fromService}} -> {{before.toService}}"
+              missing-heartbeat:
+                added:
+                  template: "HEARTBEAT MISSING {{after.service}}"
+                updated:
+                  template: "HEARTBEAT MISSING {{after.service}}"
+                deleted:
+                  template: "HEARTBEAT RESTORED {{before.service}}"
+
+  # ===========================================================================
+  # Optional: Discord alerts (HTTP reaction)
+  # ===========================================================================
+  # Posts when an SLO alert or a missing heartbeat starts or ends. It reads
+  # slo-alert-notices rather than slo-alert, so new latency samples during an
+  # alert do not produce requests. To enable:
+  #   1. The local build includes the HTTP reaction plugin; no registry
+  #      download is needed.
+  #   2. Uncomment this reaction block (remove the leading "# " on each line).
+  #   3. Set DISCORD_WEBHOOK_URL to your Discord webhook URL, or to the local
+  #      receiver (http://127.0.0.1:8390/, see ../../scripts/webhook_receiver.py),
+  #      and restart the server.
+  # See "Optional: Webhook Alerts" in the tutorial for the walkthrough.
+  #
+        # discord-alerts:
+        #   kind: drasi.reaction/http
+        #   inputs: [slo-alert-notices, missing-heartbeat]
+        #   config:
+        #     url: ${env:DISCORD_WEBHOOK_URL}
+        #     timeoutMs: 30000
+        #     outputTemplates:
+        #       routes:
+        #         slo-alert-notices:
+        #           added:
+        #             method: POST
+        #             headers:
+        #               Content-Type: application/json
+        #             template: |
+        #               {
+        #                 "content": "⚠️ **SLO alert**\n• **Service:** `{{after.service}}`\n• **Version:** `{{after.deployVersion}}`\n• **p99 above:** {{after.thresholdMs}} ms"
+        #               }
+        #           updated:
+        #             method: POST
+        #             headers:
+        #               Content-Type: application/json
+        #             template: |
+        #               {
+        #                 "content": "⚠️ **SLO alert changed**\n• **Service:** `{{after.service}}`\n• **Version:** `{{after.deployVersion}}`\n• **p99 above:** {{after.thresholdMs}} ms"
+        #               }
+        #           deleted:
+        #             method: POST
+        #             headers:
+        #               Content-Type: application/json
+        #             template: |
+        #               {
+        #                 "content": "✅ **SLO recovered**\n• **Service:** `{{before.service}}`\n• **Version:** `{{before.deployVersion}}`"
+        #               }
+        #         missing-heartbeat:
+        #           added:
+        #             method: POST
+        #             headers:
+        #               Content-Type: application/json
+        #             template: |
+        #               {
+        #                 "content": "💔 **Heartbeat missing**\n• **Service:** `{{after.service}}`"
+        #               }
+        #           deleted:
+        #             method: POST
+        #             headers:
+        #               Content-Type: application/json
+        #             template: |
+        #               {
+        #                 "content": "✅ **Heartbeat restored**\n• **Service:** `{{before.service}}`"
+        #               }

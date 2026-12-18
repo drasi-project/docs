@@ -1,0 +1,37 @@
+---
+import DefaultFooter from '@astrojs/starlight/components/Footer.astro';
+import { sitePath } from '../lib/paths';
+
+const { entry } = Astro.locals.starlightRoute;
+const scope = entry.data.docsVersion ?? 'shared';
+const issue = new URL('https://github.com/drasi-project/docs/issues/new');
+issue.searchParams.set('title', `Documentation: ${entry.data.title}`);
+issue.searchParams.set('body', `Page: ${new URL(Astro.url.pathname, Astro.site).href}\n\nDescribe the problem or suggestion:\n`);
+---
+
+<span hidden data-pagefind-filter={`version:${scope}`}></span>
+{entry.data.related && <aside class="related-content" aria-labelledby="related-title">
+  <h2 id="related-title">Related content</h2>
+  <ul>{entry.data.related.map((link) => <li><a href={link.href}>{link.label}</a></li>)}</ul>
+</aside>}
+<div class="page-support" data-pagefind-ignore>
+  {entry.data.sourceUrl && <p class="source-note">
+    <a href={entry.data.sourceUrl}>View the source</a>
+    {entry.data.sourceRevision && <> at <code>{entry.data.sourceRevision.slice(0, 9)}</code></>}
+  </p>}
+  <p>Something unclear? <a href={issue.href}>Report a documentation issue</a>
+    {' '}or <a href="https://aka.ms/drasidiscord">talk with the community</a>.</p>
+</div>
+<DefaultFooter />
+<div class="site-footer" data-pagefind-ignore>
+  <nav aria-label="Footer">
+    <a href={sitePath('/community/')}>Community</a>
+    <a href={sitePath('/media-coverage/')}>Media Coverage</a>
+    <a href={sitePath('/blog/')}>Blog</a>
+    <a href="https://www.youtube.com/@DrasiProject">YouTube</a>
+  </nav>
+  <p>Drasi is a Cloud Native Computing Foundation Sandbox project.</p>
+  <p>Copyright &copy; Drasi a Series of LF Projects, LLC. For website terms of use,
+    trademark policy and other project policies, see <a href="https://lfprojects.org/policies/">LF Projects policies</a>.</p>
+</div>
+<script src="../client/experience.ts"></script>

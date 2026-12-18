@@ -1,0 +1,2344 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "definitions": {
+    "Activation": {
+      "description": "Whether the producer must be running before the subscriber.",
+      "oneOf": [
+        {
+          "const": "independent",
+          "description": "The two start independently.",
+          "type": "string"
+        },
+        {
+          "const": "requiresRunning",
+          "description": "The producer must be running first.",
+          "type": "string"
+        }
+      ]
+    },
+    "Admission": {
+      "additionalProperties": false,
+      "description": "The durable journal of the writes a source accepts from outside the graph.\nIt never drops an accepted write: a full journal refuses the submission,\nso it has no `retention`.",
+      "properties": {
+        "capacity": {
+          "description": "The journal's capacity. Default 10000.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "maxEntryBytes": {
+          "description": "The largest entry accepted. Default 67108864.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "maxProducers": {
+          "description": "The most writers kept. Default 64.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "receiptsPerProducer": {
+          "description": "The receipts kept per writer. Default 128.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "stateStore": {
+          "description": "The state store that holds the journal.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "stateStore"
+      ],
+      "type": "object"
+    },
+    "BootstrapEntry": {
+      "description": "`inputs`, `none`, or a bootstrap provider.",
+      "else": {
+        "$ref": "#/definitions/BootstrapProvider"
+      },
+      "if": {
+        "type": "string"
+      },
+      "then": {
+        "$ref": "#/definitions/BootstrapMode"
+      }
+    },
+    "BootstrapMode": {
+      "description": "`inputs`: each input supplies its current state; `none`: the component\nstarts empty.",
+      "oneOf": [
+        {
+          "const": "inputs",
+          "description": "Each input supplies its current state, then its changes.",
+          "type": "string"
+        },
+        {
+          "const": "none",
+          "description": "The component starts empty and follows changes.",
+          "type": "string"
+        }
+      ]
+    },
+    "BootstrapPipe": {
+      "additionalProperties": false,
+      "description": "The pipe from a bootstrap provider.",
+      "properties": {
+        "capacity": {
+          "description": "The queue's capacity. Default `defaults.bootstrapPipeCapacity`.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        }
+      },
+      "type": "object"
+    },
+    "BootstrapProvider": {
+      "additionalProperties": false,
+      "description": "A bootstrap provider that supplies starting state.",
+      "properties": {
+        "pipe": {
+          "description": "The connection from the provider.",
+          "else": {
+            "$ref": "#/definitions/BootstrapPipe"
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "provider": {
+          "description": "The provider's name under `bootstrapProviders`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider"
+      ],
+      "type": "object"
+    },
+    "BootstrapWindow": {
+      "additionalProperties": false,
+      "description": "What is kept for a subscriber while it subscribes.",
+      "properties": {
+        "maxBytes": {
+          "description": "The most bytes kept.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "maxEnvelopes": {
+          "description": "The most envelopes kept.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        }
+      },
+      "type": "object"
+    },
+    "Completion": {
+      "description": "When an application reaction completes an input.",
+      "oneOf": [
+        {
+          "const": "accepted",
+          "description": "When the reaction accepts it.",
+          "type": "string"
+        },
+        {
+          "const": "handled",
+          "description": "When the reaction has handled it.",
+          "type": "string"
+        }
+      ]
+    },
+    "ComponentEntry": {
+      "additionalProperties": false,
+      "description": "One component: a plugin, or a component the program supplies (a kind\n`drasi.<role>/application`).",
+      "properties": {
+        "admission": {
+          "description": "The durable journal for writes a source accepts from outside the graph.",
+          "else": {
+            "$ref": "#/definitions/Admission"
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "autoStart": {
+          "description": "Whether the component starts with the instance. Default\n`defaults.autoStart`, else `true`.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "bootstrap": {
+          "description": "Where the component's starting state comes from. Default `inputs`.",
+          "else": {
+            "$ref": "#/definitions/BootstrapEntry"
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "completion": {
+          "description": "When an application reaction completes an input.",
+          "else": {
+            "$ref": "#/definitions/Completion"
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "config": {
+          "additionalProperties": true,
+          "description": "The plugin's settings, validated by its published schema.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "controlInputs": {
+          "description": "Components that may send this one control notifications.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "delivery": {
+          "description": "Delivery tracking of a reaction.",
+          "else": {
+            "$ref": "#/definitions/Delivery"
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "description": {
+          "description": "Free text.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "The component's UUID. One the instance does not already have needs\n`instance.allowExternalComponentIds`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "identity": {
+          "description": "An identity provider, or `none`. Default `defaults.identity`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "inputMerge": {
+          "description": "How the component takes events from its inputs. Default `arrival`.",
+          "else": {
+            "$ref": "#/definitions/InputMerge"
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "inputs": {
+          "description": "What the component reads, in rank order.",
+          "items": {
+            "$ref": "#/definitions/InputEntry"
+          },
+          "type": "array"
+        },
+        "isolation": {
+          "description": "The isolation group the component runs in: a child DrasiLib instance\nin its own process, shared by every component of the group. Default:\nthe instance itself.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "description": "The kind, `<publisher>.<role>/<name>`: a registered factory's, or\n`drasi.<role>/application` for a component the program supplies.",
+          "type": "string"
+        },
+        "publication": {
+          "description": "Whether output is published in the same commit as the component's\nstate. Default `atomic`.",
+          "else": {
+            "$ref": "#/definitions/Publication"
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "recovery": {
+          "description": "What must survive a failure.",
+          "else": {
+            "$ref": "#/definitions/RecoveryEntry"
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "snapshots": {
+          "description": "Readers of current output.",
+          "else": {
+            "$ref": "#/definitions/SnapshotsEntry"
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "stateStore": {
+          "description": "The state store for the component's state. Default\n`defaults.stateStore`, else `memory`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "streams": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Output port to a fixed stream name. Default `<component id>/<port>`.",
+          "type": "object"
+        },
+        "version": {
+          "description": "The factory's implementation version; required only when the host\nhas more than one version of the kind.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "waitForSubscribers": {
+          "description": "Whether the component waits until the components that read its\noutput are ready before it produces. Default `false`.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    },
+    "Defaults": {
+      "additionalProperties": false,
+      "description": "Graph-wide defaults. They are stored, so components added later get them.",
+      "properties": {
+        "autoStart": {
+          "description": "Whether components start with the instance. Default `true`.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "bootstrapPipeCapacity": {
+          "description": "The capacity of a bootstrap provider's pipe. Default `pipeCapacity`.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "identity": {
+          "description": "The identity provider of every component that takes credentials and\nnames none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pipeCapacity": {
+          "description": "The capacity of a pipe that names none. Default 32.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "pipeRequirements": {
+          "description": "Capabilities every pipe of the graph must have.",
+          "items": {
+            "$ref": "#/definitions/PipeRequirement"
+          },
+          "type": "array"
+        },
+        "snapshots": {
+          "description": "Limits of readers of current output.",
+          "else": {
+            "$ref": "#/definitions/SnapshotDefaults"
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "stateStore": {
+          "description": "The state store of every component that names none. Default\n`memory`.",
+          "else": {
+            "$ref": "#/definitions/StateStoreDefault"
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        }
+      },
+      "type": "object"
+    },
+    "Delivery": {
+      "additionalProperties": false,
+      "description": "A reaction's delivery tracking. Every setting is required.",
+      "properties": {
+        "maxStreams": {
+          "description": "The most input streams tracked.",
+          "else": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "if": {
+            "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+            "type": "string"
+          },
+          "then": {
+            "type": "string"
+          }
+        },
+        "receiptsPerStream": {
+          "description": "The receipts kept per stream.",
+          "else": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "if": {
+            "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+            "type": "string"
+          },
+          "then": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "maxStreams",
+        "receiptsPerStream"
+      ],
+      "type": "object"
+    },
+    "FailureScope": {
+      "description": "The failure a guarantee must survive.",
+      "oneOf": [
+        {
+          "const": "processRestart",
+          "description": "A restart of the process.",
+          "type": "string"
+        }
+      ]
+    },
+    "GapPolicy": {
+      "description": "What a receiver that needs a dropped entry does.",
+      "oneOf": [
+        {
+          "const": "strict",
+          "description": "It fails.",
+          "type": "string"
+        },
+        {
+          "const": "skipWithNotification",
+          "description": "The loss is logged and counted.",
+          "type": "string"
+        }
+      ]
+    },
+    "Guarantee": {
+      "description": "A recovery guarantee.",
+      "oneOf": [
+        {
+          "const": "acceptance",
+          "description": "Accepted input survives.",
+          "type": "string"
+        },
+        {
+          "const": "replay",
+          "description": "Input can be read again.",
+          "type": "string"
+        },
+        {
+          "const": "committedProcessing",
+          "description": "Committed processing survives.",
+          "type": "string"
+        },
+        {
+          "const": "publication",
+          "description": "Published output survives.",
+          "type": "string"
+        },
+        {
+          "const": "externalEffects",
+          "description": "External effects are not repeated.",
+          "type": "string"
+        }
+      ]
+    },
+    "HandledBranchLatency": {
+      "additionalProperties": false,
+      "description": "Source-to-reaction timing limits. `{}` turns timing on with the defaults.",
+      "properties": {
+        "maxBytes": {
+          "description": "The most bytes kept.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "maxRecords": {
+          "description": "The most records kept.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        }
+      },
+      "type": "object"
+    },
+    "IdentityProviderEntry": {
+      "additionalProperties": false,
+      "description": "An identity provider's entry.",
+      "properties": {
+        "config": {
+          "additionalProperties": true,
+          "description": "The provider's settings.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "context": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "String properties fixed by the operator; they override properties\nthat components supply.",
+          "type": "object"
+        },
+        "description": {
+          "description": "Free text.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "description": "An identity provider kind or `application`.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The provider's version.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    },
+    "InputEntry": {
+      "description": "A producer, `producer.port`, or an input map.",
+      "else": {
+        "$ref": "#/definitions/InputSettings"
+      },
+      "if": {
+        "type": "string"
+      },
+      "then": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "InputMerge": {
+      "description": "How a component with several inputs takes their events.",
+      "oneOf": [
+        {
+          "const": "arrival",
+          "description": "In the order they arrive.",
+          "type": "string"
+        },
+        {
+          "const": "eventTime",
+          "description": "Among the inputs with an event ready, the earliest event time.",
+          "type": "string"
+        }
+      ]
+    },
+    "InputSettings": {
+      "additionalProperties": false,
+      "description": "An input written as a map.",
+      "properties": {
+        "as": {
+          "description": "The input's label. Default the producer's name, or `name.port` for\na port other than the producer's primary one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "config": {
+          "additionalProperties": true,
+          "description": "The subscriber plugin's settings for this one input.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "from": {
+          "description": "The producer's name.",
+          "type": "string"
+        },
+        "initialState": {
+          "description": "Whether this input supplies starting state; overrides the\ncomponent's `bootstrap`.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "pipe": {
+          "description": "How the connection delivers.",
+          "else": {
+            "$ref": "#/definitions/PipeEntry"
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "policy": {
+          "description": "The connection's behaviour.",
+          "else": {
+            "$ref": "#/definitions/PolicyEntry"
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "port": {
+          "description": "The producer's output port. Default its primary output port.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "toPort": {
+          "description": "This component's input port. Default its primary input port.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "from"
+      ],
+      "type": "object"
+    },
+    "InstanceSettings": {
+      "additionalProperties": false,
+      "description": "Instance settings. An omitted setting takes the value shown.",
+      "properties": {
+        "activationTimeoutMs": {
+          "description": "Per-component activation deadline. Default 300000.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "allowExternalComponentIds": {
+          "description": "Accept component IDs the instance did not assign. Fixed at seeding.\nDefault `false`.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "cleanupTimeoutMs": {
+          "description": "Per-owner cleanup deadline. Default 5000.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "constructionTimeoutMs": {
+          "description": "Per-component construction deadline. Default 5000.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "feedbackShutdown": {
+          "description": "Drain same-graph feedback before a whole-graph stop. Default `false`.",
+          "else": {
+            "else": {
+              "type": "boolean"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "id": {
+          "description": "The instance's ID, read only when the builder sets none. Default\n`drasi-lib`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resourceConstructionTimeoutMs": {
+          "description": "Per-resource construction deadline. Default 30000.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "shutdownTimeoutMs": {
+          "description": "Overall stop deadline. Default 60000.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "startupTimeoutMs": {
+          "description": "Overall startup deadline. Default 600000.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "telemetry": {
+          "description": "DrasiLib's own telemetry settings.",
+          "else": {
+            "$ref": "#/definitions/TelemetryEntry"
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        }
+      },
+      "type": "object"
+    },
+    "IsolationGroup": {
+      "additionalProperties": false,
+      "description": "The settings of one isolation group: the child instance its components\nrun in.",
+      "properties": {
+        "description": {
+          "description": "Free text.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "LagPolicy": {
+      "description": "What a broadcast receiver that falls behind does.",
+      "oneOf": [
+        {
+          "const": "report",
+          "description": "The receiver fails, saying what it missed.",
+          "type": "string"
+        },
+        {
+          "const": "skipWithNotification",
+          "description": "The loss is logged and counted.",
+          "type": "string"
+        }
+      ]
+    },
+    "LinkLimits": {
+      "additionalProperties": false,
+      "description": "Span link limits.",
+      "properties": {
+        "maxBytes": {
+          "description": "The most bytes of linked context one span carries. Default 65536.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "maxLinks": {
+          "description": "The most links one span carries. Default 128.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        }
+      },
+      "type": "object"
+    },
+    "ParameterDefinition": {
+      "additionalProperties": false,
+      "description": "A parameter `${param:NAME}` refers to. Its value for a run is the one the\nhost gives, else the environment variable `env` names when it is set,\nelse `default`.",
+      "properties": {
+        "default": {
+          "description": "The value when neither the host nor `env` supplies one. A value read\nfrom `env` is converted to its type."
+        },
+        "description": {
+          "description": "What the parameter means.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "env": {
+          "description": "An environment variable to read when the host supplies no value.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "PipeEntry": {
+      "additionalProperties": false,
+      "description": "How one connection delivers. `kind` defaults to `bounded`; each kind\ntakes only its own settings.",
+      "properties": {
+        "capacity": {
+          "description": "The pipe's capacity. Default `defaults.pipeCapacity` for `bounded`\nand `broadcast`; required for `retained` and `qos`.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "gapPolicy": {
+          "description": "`retained`, `qos`: what a receiver that needs a dropped entry does.\nDefault `strict`.",
+          "else": {
+            "else": {
+              "$ref": "#/definitions/GapPolicy"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "kind": {
+          "description": "The pipe's kind. Default `bounded`.",
+          "else": {
+            "$ref": "#/definitions/PipeKind"
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "lagPolicy": {
+          "description": "`broadcast`: what a receiver that falls behind does. Default `report`.",
+          "else": {
+            "else": {
+              "$ref": "#/definitions/LagPolicy"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "maxBytes": {
+          "description": "`bounded`: also bound the queue by size.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "maxEntryBytes": {
+          "description": "`qos`: the largest entry accepted. Default 67108864.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "recovery": {
+          "description": "`qos`: the producer publishes again after a restart without\nduplicating.",
+          "else": {
+            "$ref": "#/definitions/QosRecovery"
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "retention": {
+          "description": "`retained`, `qos`: what happens when full. Default `backpressure`.",
+          "else": {
+            "else": {
+              "$ref": "#/definitions/Retention"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "start": {
+          "description": "`qos`: where a new subscriber begins. Default `earliest`.",
+          "else": {
+            "else": {
+              "$ref": "#/definitions/SubscriptionStart"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "stateStore": {
+          "description": "`retained`, `qos`: the state store that keeps the history; required.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "subscriber": {
+          "description": "`qos`: the name the channel keeps a position for. Default the\nsubscriber's component ID.",
+          "else": {
+            "else": {
+              "type": "string"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        }
+      },
+      "type": "object"
+    },
+    "PipeKind": {
+      "description": "A pipe's kind.",
+      "oneOf": [
+        {
+          "const": "bounded",
+          "description": "A queue in memory.",
+          "type": "string"
+        },
+        {
+          "const": "broadcast",
+          "description": "Drops the oldest when full.",
+          "type": "string"
+        },
+        {
+          "const": "retained",
+          "description": "History kept in a store.",
+          "type": "string"
+        },
+        {
+          "const": "qos",
+          "description": "A channel kept in a store, with a read position per subscriber.",
+          "type": "string"
+        }
+      ]
+    },
+    "PipeRequirement": {
+      "description": "A capability every pipe of the graph must have.",
+      "oneOf": [
+        {
+          "const": "fifoPerStream",
+          "description": "FIFO for each producer stream.",
+          "type": "string"
+        },
+        {
+          "const": "rankedEventOrder",
+          "description": "Inputs merged by event time and rank.",
+          "type": "string"
+        },
+        {
+          "const": "backpressure",
+          "description": "A full pipe makes the producer wait.",
+          "type": "string"
+        },
+        {
+          "const": "durableAcceptance",
+          "description": "An accepted entry survives a crash.",
+          "type": "string"
+        },
+        {
+          "const": "explicitAcknowledgement",
+          "description": "Delivered entries are acknowledged separately.",
+          "type": "string"
+        },
+        {
+          "const": "replay",
+          "description": "Retained entries can be read again.",
+          "type": "string"
+        },
+        {
+          "const": "retainedHistory",
+          "description": "History is kept.",
+          "type": "string"
+        },
+        {
+          "const": "transactions",
+          "description": "Atomic delivery and acknowledgement.",
+          "type": "string"
+        },
+        {
+          "const": "exactlyOnce",
+          "description": "Exactly-once delivery.",
+          "type": "string"
+        }
+      ]
+    },
+    "PolicyEntry": {
+      "additionalProperties": false,
+      "description": "A connection's behaviour. Every key is optional.",
+      "properties": {
+        "activation": {
+          "description": "Whether the producer must be running first. Default `requiresRunning`\nwhen the input supplies starting state, else `independent`.",
+          "else": {
+            "else": {
+              "$ref": "#/definitions/Activation"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "bootstrapWindow": {
+          "description": "What is kept for a subscriber while it subscribes. Default 1024\nenvelopes and 16 MiB.",
+          "else": {
+            "$ref": "#/definitions/BootstrapWindow"
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "dynamicallyReplaceable": {
+          "description": "The connection may be rebound while running. Default `true`.",
+          "else": {
+            "else": {
+              "type": "boolean"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "fenceProducerOnFailure": {
+          "description": "The subscriber's failure stops the producer. Default `false`.",
+          "else": {
+            "else": {
+              "type": "boolean"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "orphanPermitted": {
+          "description": "The connection may stay unbound. Default `false`.",
+          "else": {
+            "else": {
+              "type": "boolean"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "propagateFailure": {
+          "description": "The producer's failure fails the subscriber. Default `false`.",
+          "else": {
+            "else": {
+              "type": "boolean"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "rebindOnSubscriberReplace": {
+          "description": "Rebind when the subscriber is recreated. Default `false`.",
+          "else": {
+            "else": {
+              "type": "boolean"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "requiredForBinding": {
+          "description": "The connection must bind for the subscriber to run. Default `true`.",
+          "else": {
+            "else": {
+              "type": "boolean"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "requiredForCreation": {
+          "description": "The subscriber cannot be created without the producer. Default `false`.",
+          "else": {
+            "else": {
+              "type": "boolean"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "stateTransfer": {
+          "description": "How starting state travels, written literally. Default `stream`.",
+          "else": {
+            "$ref": "#/definitions/StateTransfer"
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        }
+      },
+      "type": "object"
+    },
+    "Publication": {
+      "description": "Whether output is published in the same commit as the component's state.",
+      "oneOf": [
+        {
+          "const": "atomic",
+          "description": "In the same commit.",
+          "type": "string"
+        },
+        {
+          "const": "nonAtomic",
+          "description": "Separately.",
+          "type": "string"
+        }
+      ]
+    },
+    "QosRecovery": {
+      "additionalProperties": false,
+      "description": "A QoS channel's replay recovery.",
+      "properties": {
+        "kind": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/QosRecoveryKind"
+            }
+          ],
+          "description": "Always `replay`."
+        },
+        "receiptCapacity": {
+          "description": "The receipts kept.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    },
+    "QosRecoveryKind": {
+      "description": "The kind of a QoS channel's recovery.",
+      "oneOf": [
+        {
+          "const": "replay",
+          "description": "The producer publishes its outputs again.",
+          "type": "string"
+        }
+      ]
+    },
+    "RecoveryEntry": {
+      "additionalProperties": false,
+      "description": "What must survive a failure.",
+      "properties": {
+        "failureScope": {
+          "description": "The failure to survive. Omitted means for the life of the process.",
+          "else": {
+            "$ref": "#/definitions/FailureScope"
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "guarantees": {
+          "description": "The guarantees required.",
+          "items": {
+            "$ref": "#/definitions/Guarantee"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "Retention": {
+      "description": "What happens when a durable channel is full.",
+      "oneOf": [
+        {
+          "const": "backpressure",
+          "description": "The producer waits.",
+          "type": "string"
+        },
+        {
+          "const": "pruneOldest",
+          "description": "The oldest entries are dropped.",
+          "type": "string"
+        }
+      ]
+    },
+    "Sampling": {
+      "description": "`always`, `never`, or a fraction of root traces from 0 to 1.",
+      "else": {
+        "maximum": 1,
+        "minimum": 0,
+        "type": "number"
+      },
+      "if": {
+        "type": "string"
+      },
+      "then": {
+        "$ref": "#/definitions/SamplingName"
+      }
+    },
+    "SamplingName": {
+      "description": "A named sampling rule.",
+      "oneOf": [
+        {
+          "const": "always",
+          "description": "Every root trace.",
+          "type": "string"
+        },
+        {
+          "const": "never",
+          "description": "No root trace.",
+          "type": "string"
+        }
+      ]
+    },
+    "SecretStoreEntry": {
+      "additionalProperties": false,
+      "description": "A secret store's entry.",
+      "properties": {
+        "config": {
+          "additionalProperties": true,
+          "description": "The provider's settings.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "Free text.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "description": "A secret store kind or `application`.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The provider's version.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    },
+    "SnapshotDefaults": {
+      "additionalProperties": false,
+      "description": "Default limits of readers of current output.",
+      "properties": {
+        "maxReaders": {
+          "description": "The most concurrent readers. Default 16.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "timeoutMs": {
+          "description": "How long a read may take. Default 300000.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        }
+      },
+      "type": "object"
+    },
+    "SnapshotsEntry": {
+      "additionalProperties": false,
+      "description": "Readers of current output.",
+      "properties": {
+        "maxReaders": {
+          "description": "The most concurrent readers. Default `defaults.snapshots.maxReaders`.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "outputs": {
+          "description": "The outputs the component may read, as `name` or `name.port`.\nDefault the component's inputs.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "timeoutMs": {
+          "description": "How long a read may take. Default `defaults.snapshots.timeoutMs`.",
+          "else": {
+            "else": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        }
+      },
+      "type": "object"
+    },
+    "StartAfter": {
+      "additionalProperties": false,
+      "description": "A start after a position.",
+      "properties": {
+        "after": {
+          "description": "The position.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "after"
+      ],
+      "type": "object"
+    },
+    "StateStoreByRole": {
+      "additionalProperties": false,
+      "description": "The default store of each role section.",
+      "properties": {
+        "bootstrapProviders": {
+          "description": "The store of bootstrap providers.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "continuousModels": {
+          "description": "The store of continuous models.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reactions": {
+          "description": "The store of reactions.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "services": {
+          "description": "The store of services.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sources": {
+          "description": "The store of sources.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "StateStoreDefault": {
+      "description": "The store of every role, or one per role section.",
+      "else": {
+        "$ref": "#/definitions/StateStoreByRole"
+      },
+      "if": {
+        "type": "string"
+      },
+      "then": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "StateTransfer": {
+      "description": "`stream`, or `{temporaryFile: {maxFileBytes}}`.",
+      "else": {
+        "$ref": "#/definitions/TemporaryFileTransfer"
+      },
+      "if": {
+        "type": "string"
+      },
+      "then": {
+        "$ref": "#/definitions/StateTransferName"
+      }
+    },
+    "StateTransferName": {
+      "description": "A named state transfer.",
+      "oneOf": [
+        {
+          "const": "stream",
+          "description": "Starting state travels on the stream.",
+          "type": "string"
+        }
+      ]
+    },
+    "StoreEntry": {
+      "additionalProperties": false,
+      "description": "A store's entry: a state store, `memory` or `application`.",
+      "properties": {
+        "config": {
+          "additionalProperties": true,
+          "description": "The provider's settings.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "Free text.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "description": "A state store kind, `memory` or `application`.",
+          "type": "string"
+        },
+        "temporary": {
+          "description": "Asks the host for a private, empty location removed at shutdown.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "version": {
+          "description": "The provider's version, as for a component.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    },
+    "SubscriptionStart": {
+      "description": "`earliest`, `latest`, or `{after: <position>}`.",
+      "else": {
+        "$ref": "#/definitions/StartAfter"
+      },
+      "if": {
+        "type": "string"
+      },
+      "then": {
+        "$ref": "#/definitions/SubscriptionStartName"
+      }
+    },
+    "SubscriptionStartName": {
+      "description": "A named start.",
+      "oneOf": [
+        {
+          "const": "earliest",
+          "description": "The oldest retained entry.",
+          "type": "string"
+        },
+        {
+          "const": "latest",
+          "description": "The next entry.",
+          "type": "string"
+        }
+      ]
+    },
+    "TelemetryEntry": {
+      "additionalProperties": false,
+      "description": "DrasiLib's own telemetry settings. Where traces and metrics are sent is\nthe host's choice.",
+      "properties": {
+        "excludeMetrics": {
+          "description": "Substrings; a metric whose name contains one is excluded.",
+          "items": {
+            "else": {
+              "type": "string"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "type": "array"
+        },
+        "handledBranchLatency": {
+          "description": "Source-to-reaction timing. Absent means off.",
+          "else": {
+            "$ref": "#/definitions/HandledBranchLatency"
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "linkLimits": {
+          "description": "The links, and bytes of linked context, one span carries.",
+          "else": {
+            "$ref": "#/definitions/LinkLimits"
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "metrics": {
+          "description": "Metrics on, within the profile. Default `true`.",
+          "else": {
+            "else": {
+              "type": "boolean"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "profile": {
+          "description": "Default `off`.",
+          "else": {
+            "else": {
+              "$ref": "#/definitions/TelemetryProfileName"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "requireDistributedTracing": {
+          "description": "Refuse to start without distributed tracing. Default `false`.",
+          "else": {
+            "else": {
+              "type": "boolean"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "requirePluginMetrics": {
+          "description": "Refuse to start without plugin metrics. Default `false`.",
+          "else": {
+            "else": {
+              "type": "boolean"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "requirePluginQueryObservations": {
+          "description": "Refuse to start without plugin query observations. Default `false`.",
+          "else": {
+            "else": {
+              "type": "boolean"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "sampling": {
+          "description": "Which traces are recorded. Default `always`.",
+          "else": {
+            "else": {
+              "$ref": "#/definitions/Sampling"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "traceDirectives": {
+          "description": "A filter that selects which spans are recorded.",
+          "else": {
+            "else": {
+              "type": "string"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        },
+        "tracing": {
+          "description": "Tracing on, within the profile. Default `true`.",
+          "else": {
+            "else": {
+              "type": "boolean"
+            },
+            "if": {
+              "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+              "type": "string"
+            },
+            "then": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "type": "null"
+          },
+          "then": true
+        }
+      },
+      "type": "object"
+    },
+    "TelemetryProfileName": {
+      "description": "A telemetry profile.",
+      "oneOf": [
+        {
+          "const": "off",
+          "description": "No telemetry.",
+          "type": "string"
+        },
+        {
+          "const": "basic",
+          "description": "Basic telemetry.",
+          "type": "string"
+        },
+        {
+          "const": "debug",
+          "description": "Debug telemetry.",
+          "type": "string"
+        },
+        {
+          "const": "persistence",
+          "description": "Persistence telemetry.",
+          "type": "string"
+        }
+      ]
+    },
+    "TemporaryFileLimits": {
+      "additionalProperties": false,
+      "description": "A temporary file's limits.",
+      "properties": {
+        "maxFileBytes": {
+          "description": "The largest file.",
+          "else": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "if": {
+            "pattern": "(^|[^$])\\$\\{(env-json|env|secret-json|secret|param|definition):",
+            "type": "string"
+          },
+          "then": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "maxFileBytes"
+      ],
+      "type": "object"
+    },
+    "TemporaryFileTransfer": {
+      "additionalProperties": false,
+      "description": "Starting state through a temporary file.",
+      "properties": {
+        "temporaryFile": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/TemporaryFileLimits"
+            }
+          ],
+          "description": "The file's limits."
+        }
+      },
+      "required": [
+        "temporaryFile"
+      ],
+      "type": "object"
+    }
+  },
+  "description": "One YAML document that describes a whole DrasiLib graph.\n\nThe sections are in the order of the normal form. Component names are\nthe keys of the role sections and are unique across all of them.",
+  "properties": {
+    "bootstrapProviders": {
+      "additionalProperties": {
+        "$ref": "#/definitions/ComponentEntry"
+      },
+      "description": "Bootstrap providers, by name.",
+      "type": "object"
+    },
+    "continuousModels": {
+      "additionalProperties": {
+        "$ref": "#/definitions/ComponentEntry"
+      },
+      "description": "Continuous models, Continuous Queries included, by name.",
+      "type": "object"
+    },
+    "defaults": {
+      "description": "Graph-wide defaults.",
+      "else": {
+        "$ref": "#/definitions/Defaults"
+      },
+      "if": {
+        "type": "null"
+      },
+      "then": true
+    },
+    "identityProviders": {
+      "additionalProperties": {
+        "$ref": "#/definitions/IdentityProviderEntry"
+      },
+      "description": "Named identity providers.",
+      "type": "object"
+    },
+    "instance": {
+      "description": "Instance settings.",
+      "else": {
+        "$ref": "#/definitions/InstanceSettings"
+      },
+      "if": {
+        "type": "null"
+      },
+      "then": true
+    },
+    "isolation": {
+      "additionalProperties": {
+        "$ref": "#/definitions/IsolationGroup"
+      },
+      "description": "Settings of the isolation groups components name in `isolation`. A\ngroup used but not declared here takes the defaults.",
+      "type": "object"
+    },
+    "parameters": {
+      "additionalProperties": {
+        "$ref": "#/definitions/ParameterDefinition"
+      },
+      "description": "The parameters `${param:NAME}` refers to. Their declarations are\nstored; the values of a run are given by the host at each start.",
+      "type": "object"
+    },
+    "reactions": {
+      "additionalProperties": {
+        "$ref": "#/definitions/ComponentEntry"
+      },
+      "description": "Reactions, by name.",
+      "type": "object"
+    },
+    "secretStores": {
+      "additionalProperties": {
+        "$ref": "#/definitions/SecretStoreEntry"
+      },
+      "description": "Named secret stores.",
+      "type": "object"
+    },
+    "services": {
+      "additionalProperties": {
+        "$ref": "#/definitions/ComponentEntry"
+      },
+      "description": "Services, by name.",
+      "type": "object"
+    },
+    "sources": {
+      "additionalProperties": {
+        "$ref": "#/definitions/ComponentEntry"
+      },
+      "description": "Sources, by name.",
+      "type": "object"
+    },
+    "stateStores": {
+      "additionalProperties": {
+        "$ref": "#/definitions/StoreEntry"
+      },
+      "description": "Named stores for component state. `memory` always exists.",
+      "type": "object"
+    },
+    "version": {
+      "description": "The format version; always 1.",
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "version"
+  ],
+  "title": "Graph definition",
+  "type": "object"
+}

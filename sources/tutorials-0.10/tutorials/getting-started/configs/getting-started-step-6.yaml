@@ -1,0 +1,109 @@
+# Copyright 2026 The Drasi Authors.
+# Licensed under the Apache License, Version 2.0.
+# End of Step 6: inactive-senders added.
+apiVersion: drasi.io/v1
+host: 127.0.0.1
+port: ${SERVER_PORT:-8180}
+logLevel: info
+persistConfig: true
+enableUi: false
+autoInstallPlugins: false
+instances:
+  # Server keeps the instance's configuration, with the ID it gives each
+  # component, in this store on disk (under the run directory's data/). The
+  # durable store's data is keyed by those IDs, so after a restart the Source
+  # finds its position again. This file seeds the store on the first start;
+  # after that, change the instance through the API.
+  - configurationStore:
+      kind: redb
+      path: ./data/configuration.redb
+      keyFile: ./data/configuration.key
+    definition:
+      version: 1
+      instance:
+        id: getting-started-server
+      stateStores:
+        # A durable store on disk (RocksDB, under the run directory's data/).
+        # The PostgreSQL Source keeps its position in the change stream here.
+        # The queries keep their indexes in memory until Step 8.
+        durable:
+          kind: drasi.state-store/rocksdb
+          config:
+            path: ./data/durable
+      sources:
+        my-postgres:
+          kind: drasi.source/postgres-changes
+          stateStore: durable
+          # Existing rows come from the paired bootstrap provider below; then the
+          # Source follows the database's changes through logical replication.
+          bootstrap:
+            provider: my-postgres-bootstrap
+          config:
+            host: 127.0.0.1
+            port: ${env:POSTGRES_PORT:-5532}
+            database: getting_started
+            user: drasi_user
+            password: ${env:POSTGRES_PASSWORD}
+            sslMode: disable
+            publication: drasi_pub
+            coordinatedSnapshot: true
+            persistent: true
+            tables: [Message]
+            tableKeys:
+              - table: Message
+                keyColumns: [MessageId]
+      bootstrapProviders:
+        # Paired with my-postgres: it takes no settings and reads the Source's.
+        my-postgres-bootstrap:
+          kind: drasi.bootstrap-provider/postgres-coordinated-changes
+      continuousModels:
+        all-messages:
+          kind: drasi.continuous-model/query
+          inputs: [my-postgres]
+          config:
+            language: gql
+            query: |
+              MATCH (m:Message)
+              RETURN m.MessageId AS MessageId, m.From AS From, m.Message AS Message
+            result:
+              label: Message
+        hello-world-senders:
+          kind: drasi.continuous-model/query
+          inputs: [all-messages]
+          config:
+            query: |
+              MATCH (m:Message)
+              WHERE m.Message = 'Hello World'
+              RETURN m.MessageId AS Id, m.From AS Sender
+            result:
+              label: HelloWorldSender
+        message-counts:
+          kind: drasi.continuous-model/query
+          inputs: [all-messages]
+          config:
+            query: |
+              MATCH (m:Message)
+              RETURN m.Message AS MessageText, count(m) AS Count
+            result:
+              label: MessageCount
+        inactive-senders:
+          kind: drasi.continuous-model/query
+          inputs: [my-postgres]
+          config:
+            query: |
+              MATCH (m:Message)
+              WITH m.From AS MessageFrom, max(drasi.changeDateTime(m)) AS LastMessageTimestamp
+              WHERE LastMessageTimestamp <= datetime.realtime() - duration({ seconds: 20 })
+                OR drasi.trueLater(LastMessageTimestamp <= datetime.realtime() - duration({ seconds: 20 }),
+                                   LastMessageTimestamp + duration({ seconds: 20 }))
+              RETURN MessageFrom, LastMessageTimestamp
+            result:
+              label: InactiveSender
+      reactions:
+        log-reaction:
+          kind: drasi.reaction/log
+          inputs: [all-messages, hello-world-senders]
+          config:
+            output: stdout
+            format: compact
+            includeHeader: true

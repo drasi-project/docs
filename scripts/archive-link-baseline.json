@@ -1,0 +1,271 @@
+{
+  "revision": "a57e65be2697795810166ae269d458810e981d15",
+  "description": "Broken references already present in the immutable 0.9 source. Only these exact archived-page errors are accepted; current documentation and newly introduced errors always fail.",
+  "issues": [
+    {
+      "page": "/0.9/concepts/continuous-queries/",
+      "href": "/0.9/reference/schema/result-change-event/",
+      "error": "Missing page or asset: /0.9/reference/schema/result-change-event/"
+    },
+    {
+      "page": "/0.9/concepts/middleware/",
+      "href": "/0.9/reference/schema/source-change-event/",
+      "error": "Missing page or asset: /0.9/reference/schema/source-change-event/"
+    },
+    {
+      "page": "/0.9/concepts/reactions/",
+      "href": "/0.9/reference/schema/result-change-event/",
+      "error": "Missing page or asset: /0.9/reference/schema/result-change-event/"
+    },
+    {
+      "page": "/0.9/concepts/reactions/",
+      "href": "/0.9/reference/schema/reaction-provider/",
+      "error": "Missing page or asset: /0.9/reference/schema/reaction-provider/"
+    },
+    {
+      "page": "/0.9/concepts/sources/",
+      "href": "/0.9/reference/schema/source-change-event/",
+      "error": "Missing page or asset: /0.9/reference/schema/source-change-event/"
+    },
+    {
+      "page": "/0.9/concepts/sources/",
+      "href": "/0.9/reference/schema/source-provider/",
+      "error": "Missing page or asset: /0.9/reference/schema/source-provider/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/how-to-guides/configure-reactions/configure-drasi-result-reaction/",
+      "href": "/0.9/concepts/continuous-queries/#configuration",
+      "error": "Missing anchor: /0.9/concepts/continuous-queries/#configuration"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/how-to-guides/configure-reactions/configure-signalr-reaction/",
+      "href": "/0.9/reference/schema/result-change-event/",
+      "error": "Missing page or asset: /0.9/reference/schema/result-change-event/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/how-to-guides/configure-reactions/",
+      "href": "/0.9/reference/schema/reaction-provider/",
+      "error": "Missing page or asset: /0.9/reference/schema/reaction-provider/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/how-to-guides/configure-sources/configure-azure-cosmos-gremlin-source/",
+      "href": "/0.9/reference/schema/source-provider/",
+      "error": "Missing page or asset: /0.9/reference/schema/source-provider/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/how-to-guides/configure-sources/configure-azure-eventhub-source/",
+      "href": "/0.9/reference/schema/source-provider/",
+      "error": "Missing page or asset: /0.9/reference/schema/source-provider/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/how-to-guides/configure-sources/configure-dataverse-source/",
+      "href": "/0.9/reference/schema/source-provider/",
+      "error": "Missing page or asset: /0.9/reference/schema/source-provider/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/how-to-guides/configure-sources/configure-kubernetes-source/",
+      "href": "/0.9/reference/schema/source-provider/",
+      "error": "Missing page or asset: /0.9/reference/schema/source-provider/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/how-to-guides/configure-sources/configure-mssql-source/",
+      "href": "/0.9/concepts/continuous-queries/#sources",
+      "error": "Missing anchor: /0.9/concepts/continuous-queries/#sources"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/how-to-guides/configure-sources/configure-mssql-source/",
+      "href": "/0.9/reference/schema/source-provider/",
+      "error": "Missing page or asset: /0.9/reference/schema/source-provider/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/how-to-guides/configure-sources/configure-mysql-source/",
+      "href": "/0.9/concepts/continuous-queries/#sources",
+      "error": "Missing anchor: /0.9/concepts/continuous-queries/#sources"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/how-to-guides/configure-sources/configure-mysql-source/",
+      "href": "/0.9/reference/schema/source-provider/",
+      "error": "Missing page or asset: /0.9/reference/schema/source-provider/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/how-to-guides/configure-sources/configure-postgresql-source/",
+      "href": "/0.9/concepts/continuous-queries/#sources",
+      "error": "Missing anchor: /0.9/concepts/continuous-queries/#sources"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/how-to-guides/configure-sources/configure-postgresql-source/",
+      "href": "/0.9/reference/schema/source-provider/",
+      "error": "Missing page or asset: /0.9/reference/schema/source-provider/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/how-to-guides/configure-sources/",
+      "href": "/0.9/reference/schema/source-provider/",
+      "error": "Missing page or asset: /0.9/reference/schema/source-provider/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/how-to-guides/install-sample-applications/",
+      "href": "/0.9/solution-developer/sample-apps",
+      "error": "Missing page or asset: /0.9/solution-developer/sample-apps"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/how-to-guides/install-sample-applications/",
+      "href": "/0.9/solution-developer",
+      "error": "Missing page or asset: /0.9/solution-developer"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/how-to-guides/operations/maintenance/",
+      "href": "/0.9/patterns/security/",
+      "error": "Missing page or asset: /0.9/patterns/security/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/how-to-guides/operations/monitoring/",
+      "href": "/0.9/patterns/performance/",
+      "error": "Missing page or asset: /0.9/patterns/performance/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/how-to-guides/operations/scaling/",
+      "href": "/0.9/patterns/performance/",
+      "error": "Missing page or asset: /0.9/patterns/performance/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/",
+      "href": "/0.9/drasi-kubernetes/learning-paths/",
+      "error": "Missing page or asset: /0.9/drasi-kubernetes/learning-paths/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/learning-paths/architecture/",
+      "href": "/0.9/patterns/solution-architecture/",
+      "error": "Missing page or asset: /0.9/patterns/solution-architecture/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/learning-paths/architecture/",
+      "href": "/0.9/patterns/performance/",
+      "error": "Missing page or asset: /0.9/patterns/performance/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/learning-paths/architecture/",
+      "href": "/0.9/patterns/security/",
+      "error": "Missing page or asset: /0.9/patterns/security/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/learning-paths/real-world-developer/",
+      "href": "/0.9/patterns/query-design/",
+      "error": "Missing page or asset: /0.9/patterns/query-design/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/reference/command-line-interface/",
+      "href": "/0.9/reference/management-api/",
+      "error": "Missing page or asset: /0.9/reference/management-api/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/reference/command-line-interface/",
+      "href": "/0.9/concepts/query-container/",
+      "error": "Missing page or asset: /0.9/concepts/query-container/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/reference/ingress/",
+      "href": "/0.9/how-to-guides/installation/install-on-k3d/",
+      "error": "Missing page or asset: /0.9/how-to-guides/installation/install-on-k3d/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/tutorials/connecting-frontends/",
+      "href": "/0.9/reference/schema/result-change-event/",
+      "error": "Missing page or asset: /0.9/reference/schema/result-change-event/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/tutorials/connecting-frontends/react/",
+      "href": "/0.9/reference/schema/result-change-event/",
+      "error": "Missing page or asset: /0.9/reference/schema/result-change-event/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/tutorials/connecting-frontends/vue/",
+      "href": "/0.9/reference/schema/result-change-event/",
+      "error": "Missing page or asset: /0.9/reference/schema/result-change-event/"
+    },
+    {
+      "page": "/0.9/drasi-kubernetes/tutorials/curbside-pickup/",
+      "href": "#demo-time",
+      "error": "Missing anchor: /0.9/drasi-kubernetes/tutorials/curbside-pickup/#demo-time"
+    },
+    {
+      "page": "/0.9/drasi-server/how-to-guides/configuration/configure-drasi-server/",
+      "href": "#next-steps",
+      "error": "Missing anchor: /0.9/drasi-server/how-to-guides/configuration/configure-drasi-server/#next-steps"
+    },
+    {
+      "page": "/0.9/drasi-server/how-to-guides/configuration/configure-reactions/configure-profiler-reaction/",
+      "href": "/0.9/drasi-server/how-to-guides/operations/",
+      "error": "Missing page or asset: /0.9/drasi-server/how-to-guides/operations/"
+    },
+    {
+      "page": "/0.9/drasi-server/how-to-guides/configuration/configure-reactions/configure-profiler-reaction/",
+      "href": "/0.9/drasi-server/how-to-guides/operations/troubleshooting/",
+      "error": "Missing page or asset: /0.9/drasi-server/how-to-guides/operations/troubleshooting/"
+    },
+    {
+      "page": "/0.9/drasi-server/how-to-guides/installation/install-with-docker/",
+      "href": "/0.9/drasi-server/how-to-guides/installation/install-with-docker-compose/",
+      "error": "Missing page or asset: /0.9/drasi-server/how-to-guides/installation/install-with-docker-compose/"
+    },
+    {
+      "page": "/0.9/drasi-server/learning-paths/architecture/",
+      "href": "/0.9/patterns/solution-architecture/",
+      "error": "Missing page or asset: /0.9/patterns/solution-architecture/"
+    },
+    {
+      "page": "/0.9/drasi-server/learning-paths/architecture/",
+      "href": "/0.9/patterns/performance/",
+      "error": "Missing page or asset: /0.9/patterns/performance/"
+    },
+    {
+      "page": "/0.9/drasi-server/learning-paths/architecture/",
+      "href": "/0.9/patterns/security/",
+      "error": "Missing page or asset: /0.9/patterns/security/"
+    },
+    {
+      "page": "/0.9/drasi-server/learning-paths/developer/",
+      "href": "/0.9/drasi-server/tutorials/live-order-dashboard/",
+      "error": "Missing page or asset: /0.9/drasi-server/tutorials/live-order-dashboard/"
+    },
+    {
+      "page": "/0.9/drasi-server/learning-paths/developer/",
+      "href": "/0.9/drasi-server/patterns/query-design/",
+      "error": "Missing page or asset: /0.9/drasi-server/patterns/query-design/"
+    },
+    {
+      "page": "/0.9/drasi-server/learning-paths/getting-started/",
+      "href": "/0.9/drasi-server/tutorials/sla-breach-alerting/",
+      "error": "Missing page or asset: /0.9/drasi-server/tutorials/sla-breach-alerting/"
+    },
+    {
+      "page": "/0.9/drasi-server/learning-paths/getting-started/",
+      "href": "/0.9/drasi-server/tutorials/smart-reorder-recommendations/",
+      "error": "Missing page or asset: /0.9/drasi-server/tutorials/smart-reorder-recommendations/"
+    },
+    {
+      "page": "/0.9/drasi-server/learning-paths/operations/",
+      "href": "/0.9/drasi-server/how-to-guides/installation/install-with-docker-compose/",
+      "error": "Missing page or asset: /0.9/drasi-server/how-to-guides/installation/install-with-docker-compose/"
+    },
+    {
+      "page": "/0.9/drasi-server/learning-paths/operations/",
+      "href": "/0.9/drasi-server/how-to-guides/installation/configuration-file/",
+      "error": "Missing page or asset: /0.9/drasi-server/how-to-guides/installation/configuration-file/"
+    },
+    {
+      "page": "/0.9/drasi-server/learning-paths/operations/",
+      "href": "/0.9/drasi-server/how-to-guides/operations/",
+      "error": "Missing page or asset: /0.9/drasi-server/how-to-guides/operations/"
+    },
+    {
+      "page": "/0.9/reference/glossary/",
+      "href": "/0.9/concepts/query-container/",
+      "error": "Missing page or asset: /0.9/concepts/query-container/"
+    },
+    {
+      "page": "/0.9/reference/glossary/",
+      "href": "/0.9/reference/schema/",
+      "error": "Missing page or asset: /0.9/reference/schema/"
+    }
+  ]
+}

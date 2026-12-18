@@ -1,0 +1,27 @@
+---
+// The home page hero: what Drasi is, and a story that shows it working.
+import ChangeStory from './ChangeStory.astro';
+import StoryChoices from './StoryChoices.astro';
+import { sitePath } from '../lib/paths';
+
+const title = Astro.locals.starlightRoute.entry.data.hero?.title ?? 'Build change-driven solutions with Drasi';
+---
+
+<div class="home not-content">
+<div class="home-hero">
+  <div class="home-intro">
+    <p class="home-eyebrow">Open source · CNCF Sandbox project</p>
+    <h1 id="_top" data-page-title>{title}</h1>
+    <p class="home-lead">Drasi is an open-source change-driven computation platform. Describe the
+      changes, conditions, and collections that matter to you. Drasi watches your existing databases
+      and systems, keeps the answer current, and reacts the moment it changes.</p>
+    <p class="home-sublead">No polling loops. No change-feed filtering. No hand-built state.</p>
+    <div class="home-actions">
+      <a class="home-primary" href={sitePath('/0.10/get-started/')}>Get started</a>
+      <a class="home-secondary" href={sitePath('/0.10/concepts/overview/')}>Why Drasi?</a>
+    </div>
+  </div>
+  <div class="home-show"><ChangeStory /></div>
+  <div class="home-choices"><StoryChoices /></div>
+</div>
+</div>

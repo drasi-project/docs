@@ -1,0 +1,30 @@
+---
+import { sitePath } from '../lib/paths';
+---
+
+<figure class="graph-overview" aria-label="Sources feed Continuous Queries, which feed Reactions.">
+  <div class="graph-caption"><span class="status-dot" aria-hidden="true"></span> Change flows through Drasi</div>
+  <div class="graph-stages">
+    <a class="graph-stage" href={sitePath('/0.10/concepts/sources/')}>
+      <span class="stage-symbol" aria-hidden="true">01</span>
+      <strong>Sources</strong><span>Connect to your existing systems</span>
+      <div class="stage-tags"><code>Databases</code><code>HTTP &amp; gRPC</code><code>Telemetry</code></div>
+    </a>
+    <span class="graph-connection" aria-hidden="true"><span></span></span>
+    <a class="graph-stage graph-stage--model" href={sitePath('/0.10/concepts/continuous-queries/')}>
+      <span class="stage-symbol" aria-hidden="true">02</span>
+      <strong>Continuous Queries</strong><span>Define what changes matter</span>
+      <div class="stage-tags"><code>Cypher</code><code>GQL</code><code>Time</code></div>
+    </a>
+    <span class="graph-connection" aria-hidden="true"><span></span></span>
+    <a class="graph-stage" href={sitePath('/0.10/concepts/reactions/')}>
+      <span class="stage-symbol" aria-hidden="true">03</span>
+      <strong>Reactions</strong><span>Take action automatically</span>
+      <div class="stage-tags"><code>Web services</code><code>Dashboards</code><code>Databases</code></div>
+    </a>
+  </div>
+  <figcaption>A Continuous Query is one kind of{' '}
+    <a href={sitePath('/0.10/concepts/continuous-models/')}>Continuous Model</a>. Compose queries with
+    views, policies, and optimizers in a{' '}
+    <a href={sitePath('/0.10/concepts/computation-graph/')}>Computation Graph</a>.</figcaption>
+</figure>

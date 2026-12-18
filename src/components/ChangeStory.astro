@@ -1,0 +1,637 @@
+---
+// The home page story. Someone describes what matters, Drasi loads the current answer and watches the systems,
+// ignores changes that leave the answer as it was, and sends exactly what changed when it does change. Each
+// scene is a small tested model (src/lib/change-stories.ts), so the pictures and the query semantics agree.
+import '@fontsource/patrick-hand/latin-400.css';
+import { defaultScene, moment, narration, places, sceneById, scenes, screenLimits } from '../lib/change-stories';
+import { box, circle, stroke, wrap } from '../lib/sketch';
+
+const initial = sceneById(defaultScene);
+const still = moment(initial);
+const steps = narration(initial);
+const card = box(192, 34, 176, 236, 14, 11, 1.1);
+const ground = stroke([[14, 292], [546, 292]], 2, 1.4);
+const divider = stroke([[204, 142], [356, 142]], 5, 0.6);
+const face = box(-22, -22, 44, 44, 22, 31, 0.6);
+const devices = {
+  dashboard: { frame: box(-58, -46, 116, 76, 6, 41, 0.8), lines: [-6, 12] },
+  webhook: { frame: box(-56, -48, 112, 84, 10, 43, 0.8), lines: [-2, 16] },
+  pager: { frame: box(-48, -62, 96, 116, 12, 45, 0.8), lines: [-14, 4] },
+};
+const status = initial.status(still.step.state);
+const lines = (text: string, limit: number) => wrap(text, limit).slice(0, 3);
+const deviceLines = (kind: keyof typeof devices, text: string) => wrap(text, screenLimits[kind]).slice(0, 2);
+---
+
+<change-story id="change-story" data-scene={initial.id}>
+  <div class="story-head">
+    <span class="story-label" data-label>{initial.label}</span>
+    <button type="button" class="story-toggle" data-toggle hidden>Pause</button>
+  </div>
+  <div class="story-board">
+    <svg viewBox="0 0 560 330" role="img" aria-labelledby="change-story-title change-story-desc" data-svg>
+      <title id="change-story-title">How Drasi turns changes in your systems into action</title>
+      <desc id="change-story-desc" data-desc>{steps.join(' ')}</desc>
+      <g data-tick></g>
+      <g data-stage>
+        <path class="ground" d={ground} />
+        <text class="zone" x="88" y="318">your systems</text>
+        <text class="zone" x="280" y="318">Drasi</text>
+        <text class="zone" x="468" y="318">your Reaction</text>
+
+        {scenes.map((scene) => <g data-art={scene.id} data-off={scene.id !== initial.id ? '' : undefined}>
+          {places(scene).map((system, index) => <g class="system" data-system={system.id} transform={`translate(${system.x} ${system.y})`}>
+            <g class="wiggle">
+              {system.kind === 'database' ? <Fragment>
+                <path class="f-db" d="M-22 -24V20a22 7 0 0 0 44 0V-24a22 7 0 0 0 -44 0Z" />
+                <path class="ink" d="M-22 -24a22 7 0 1 0 44 0a22 7 0 1 0 -44 0" />
+                <path class="ink" d={stroke([[-22, -24], [-22, 20]], 60 + index, 0.5)} />
+                <path class="ink" d={stroke([[22, -24], [22, 20]], 62 + index, 0.5)} />
+                <path class="ink" d="M-22 20a22 7 0 0 0 44 0" />
+                <path class="ink thin" d="M-22 -2a22 7 0 0 0 44 0" />
+              </Fragment> : <Fragment>
+                <path class="f-paper" d={face.fill} /><path class="ink" d={face.line} />
+                <path class="ink thin" d="M0 -18V-14M18 0H14M0 18V14M-18 0H-14" />
+                <g class="hand" data-hour style="transform: rotate(300deg)"><path class="ghost" d={circle(0, 0, 20)} /><path class="ink thick" d="M0 1V-9" /></g>
+                <g class="hand" data-minute><path class="ghost" d={circle(0, 0, 20)} /><path class="ink" d="M0 1V-16" /></g>
+                <path class="f-ink" d={circle(0, 0, 2.6)} />
+              </Fragment>}
+            </g>
+            <text class="system-name" y="42">{system.label}</text>
+            <text class="system-detail" y="56">{system.detail}</text>
+            <g class="status" transform="translate(80 -4)">
+              <g class="status-in">
+                <path class="status-box" d={box(-52, -12, 104, 24, 5, 70 + index, 0.6).fill} />
+                <text class="status-text" y="5" data-status>{scene.id === initial.id ? status[system.id] : ''}</text>
+              </g>
+            </g>
+          </g>)}
+          <g class="device" data-device transform="translate(468 150)">
+            <g class="device-body">
+              <path class="f-screen" d={devices[scene.reaction.kind].frame.fill} />
+              <path class="ink" d={devices[scene.reaction.kind].frame.line} />
+              {scene.reaction.kind === 'dashboard' && <Fragment>
+                <path class="ink" d="M-8 30L-12 44H12L8 30" />
+                <path class="ink" d={stroke([[-26, 46], [26, 46]], 47, 0.4)} />
+              </Fragment>}
+              {scene.reaction.kind === 'webhook' && <Fragment>
+                <path class="ink thin" d={stroke([[-52, -26], [52, -26]], 48, 0.4)} />
+                {[30, 38, 46].map((x) => <path class="f-light" d={circle(x, -37, 2.6)} />)}
+              </Fragment>}
+              {scene.reaction.kind === 'pager' && <Fragment>
+                <path class="ink thin" d={stroke([[-10, -54], [10, -54]], 49, 0.3)} />
+                <path class="ink thin" d={circle(0, 42, 5)} />
+              </Fragment>}
+              <text class="device-title" x={scene.reaction.kind === 'webhook' ? -12 : 0} y={scene.reaction.kind === 'pager' ? -34 : -33}>{scene.reaction.title}</text>
+              <text class="device-text" data-screen>
+                {(scene.id === initial.id ? deviceLines(scene.reaction.kind, still.action) : deviceLines(scene.reaction.kind, scene.reaction.idle))
+                  .map((line, index) => <tspan x="0" y={devices[scene.reaction.kind].lines[index]}>{line}</tspan>)}
+              </text>
+            </g>
+            <text class="system-name" y="76">{scene.reaction.label}</text>
+            <text class="system-detail" y="90">{scene.reaction.detail}</text>
+          </g>
+        </g>)}
+
+        <g class="query-card">
+          <path class="f-card" d={card.fill} />
+          <path class="ink" data-card-line d={card.line} />
+          <g transform="translate(204 42) scale(0.046) translate(-254 -254)" aria-hidden="true">
+            <path fill="#c3fb3b" d="m395 463-15-96 147 96h122L319 255l-2 208z" />
+            <path fill="#48e263" d="m527 483-176 81 42-81h-78l-60 209 394-209z" />
+          </g>
+          <text class="card-title" x="228" y="58">Continuous Query</text>
+          <text class="ask" data-ask>
+            {lines(initial.ask, 20).map((line, index) => <tspan x="206" y={88 + index * 19}>{line}</tspan>)}
+          </text>
+          <path class="ink thin" d={divider} />
+          <text class="result-label" x="206" y="162">RESULT</text>
+          <text class="empty" x="280" y="192" data-empty data-off={still.step.rows.length > 0 ? '' : undefined}>No rows yet</text>
+          <g data-rows>
+            {still.step.rows.map((row, index) => <g class="row row--added" data-row={row.key} transform={`translate(204 ${172 + index * 30})`}>
+              <g class="row-in">
+                <path class="row-box" d={box(0, 0, 152, 24, 6, 80 + index, 0.5).fill} />
+                <path class="row-mark" d={circle(12, 12, 8)} />
+                <text class="row-symbol" x="12" y="16.5">+</text>
+                <text class="row-text" x="26" y="17">{row.text}</text>
+              </g>
+            </g>)}
+          </g>
+          <g class="timer" data-timer data-off="">
+            <path class="ink thin" d={circle(212, 246, 6)} />
+            <path class="ink thin" d="M212 242V246L215 248" />
+            <text class="timer-text" x="224" y="250" data-timer-text></text>
+          </g>
+        </g>
+        <g data-fx></g>
+      </g>
+    </svg>
+  </div>
+  <ol class="story-steps" role="list" data-steps>
+    {steps.map((text, index) => <li><span class="story-number" aria-hidden="true">{index + 1}</span><span data-step-text>{text}</span></li>)}
+  </ol>
+  <details class="story-query" data-details>
+    <summary>Show the query</summary>
+    <pre><code data-query>{initial.query}</code></pre>
+  </details>
+</change-story>
+
+<script>
+  import { moment, narration, places, play, scenes, screenLimits, type ResultChange, type StoryScene, type StoryStep } from '../lib/change-stories';
+  import { box, circle, wrap } from '../lib/sketch';
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const LAND = { x: 280, y: 17 };
+  const DEVICE = { x: 468, y: 150 };
+  const ROWS = [172, 202];
+  const screenLines = { dashboard: [-6, 12], webhook: [-2, 16], pager: [-14, 4] };
+  const symbols = { added: '+', updated: '~', removed: '−' } as const;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const isAbort = (error: unknown) => error instanceof DOMException && error.name === 'AbortError';
+
+  function make<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}, text?: string) {
+    const element = document.createElementNS(NS, tag);
+    for (const [key, value] of Object.entries(attrs)) element.setAttribute(key, String(value));
+    if (text !== undefined) element.textContent = text;
+    return element;
+  }
+
+  class ChangeStory extends HTMLElement {
+    private index = 0;
+    private tempo = 1;
+    private running = false;
+    private holds = new Set<string>();
+    private seed = 100;
+
+    private $<T extends Element = SVGGraphicsElement>(selector: string) {
+      const found = this.querySelector<T>(selector);
+      if (!found) throw new Error(`The change story is missing ${selector}`);
+      return found;
+    }
+
+    private get scene() {
+      return scenes[this.index];
+    }
+
+    private get art() {
+      return this.$<SVGGElement>(`[data-art="${this.scene.id}"]`);
+    }
+
+    private get paused() {
+      return this.holds.size > 0;
+    }
+
+    connectedCallback() {
+      this.index = Math.max(0, scenes.findIndex((scene) => scene.id === this.dataset.scene));
+      const toggle = this.$<HTMLButtonElement>('[data-toggle]');
+      toggle.hidden = false;
+      toggle.addEventListener('click', () => {
+        if (!this.running) {
+          this.holds.delete('user');
+          void this.start();
+        } else if (this.holds.has('user') || this.holds.has('details')) {
+          this.holds.delete('user');
+          this.holds.delete('details');
+        } else this.holds.add('user');
+        this.sync();
+      });
+      this.$<HTMLDetailsElement>('[data-details]').addEventListener('toggle', (event) => {
+        if (event.currentTarget instanceof HTMLDetailsElement) this.hold('details', event.currentTarget.open);
+      });
+      document.addEventListener('visibilitychange', () => this.hold('hidden', document.hidden));
+      new IntersectionObserver(([entry]) => this.hold('offscreen', !entry.isIntersecting), { threshold: 0.2 })
+        .observe(this.$('[data-svg]'));
+      this.sync();
+      const fonts = document.fonts ? document.fonts.load('16px "Patrick Hand"').catch(() => []) : Promise.resolve([]);
+      void fonts.then(() => (reduced.matches ? this.still() : this.start()));
+    }
+
+    // Show one scene now. While playing, the current story stops and the chosen one begins.
+    jump(id: string) {
+      const index = scenes.findIndex((scene) => scene.id === id);
+      if (index < 0) return;
+      this.index = index;
+      this.holds.delete('user');
+      this.holds.delete('details');
+      if (this.running) {
+        this.dataset.jump = 'true';
+        for (const animation of this.getAnimations({ subtree: true })) animation.cancel();
+      } else this.still();
+      this.sync();
+    }
+
+    private hold(reason: string, on: boolean) {
+      if (on) this.holds.add(reason);
+      else this.holds.delete(reason);
+      this.sync();
+    }
+
+    private sync() {
+      const paused = this.paused;
+      for (const animation of this.getAnimations({ subtree: true })) {
+        if (paused && animation.playState === 'running') animation.pause();
+        else if (!paused && animation.playState === 'paused') animation.play();
+      }
+      const stopped = !this.running || this.holds.has('user') || this.holds.has('details');
+      const toggle = this.$<HTMLButtonElement>('[data-toggle]');
+      toggle.textContent = stopped ? 'Play' : 'Pause';
+      toggle.setAttribute('aria-label', stopped ? 'Play the animation' : 'Pause the animation');
+    }
+
+    private async start() {
+      if (this.running) return;
+      this.running = true;
+      this.setAttribute('data-playing', '');
+      this.sync();
+      while (this.isConnected) {
+        try {
+          await this.perform(this.scene);
+          if (!this.dataset.jump) this.index = (this.index + 1) % scenes.length;
+        } catch (error) {
+          if (!isAbort(error)) {
+            console.error(error);
+            this.running = false;
+            this.removeAttribute('data-playing');
+            this.sync();
+            return;
+          }
+        }
+        delete this.dataset.jump;
+      }
+    }
+
+    // Reduced motion, or a choice made while paused: the moment the answer changes, without movement.
+    private still() {
+      const scene = this.scene;
+      const { step, action } = moment(scene);
+      this.reset(scene);
+      this.statuses(scene, step.state);
+      this.hands(Number(step.state.minute ?? 0), false);
+      this.timer(scene.scheduled?.(step.state) ?? null);
+      step.rows.forEach((row, index) => this.rows().append(this.row(row.key, row.text, 'added', index)));
+      this.empty();
+      this.screen(scene, action);
+      this.step(0);
+    }
+
+    private reset(scene: StoryScene) {
+      for (const animation of this.getAnimations({ subtree: true })) animation.cancel();
+      this.$('[data-fx]').replaceChildren();
+      this.rows().replaceChildren();
+      this.dataset.scene = scene.id;
+      for (const art of this.querySelectorAll('[data-art]')) art.toggleAttribute('data-off', art.getAttribute('data-art') !== scene.id);
+      this.$<HTMLElement>('[data-label]').textContent = scene.label;
+      this.$('[data-query]').textContent = scene.query;
+      const ask = this.$('[data-ask]');
+      ask.replaceChildren(...wrap(scene.ask, 20).slice(0, 3).map((line, index) => make('tspan', { x: 206, y: 88 + index * 19 }, line)));
+      const steps = narration(scene);
+      this.$('[data-desc]').textContent = steps.join(' ');
+      this.querySelectorAll('[data-step-text]').forEach((element, index) => { element.textContent = steps[index]; });
+      this.statuses(scene, scene.initial);
+      this.hands(Number(scene.initial.minute ?? 0), false);
+      this.timer(null);
+      this.empty();
+      this.screen(scene, scene.reaction.idle);
+      this.step(0);
+      this.dispatchEvent(new CustomEvent('scenechange', { bubbles: true, detail: { id: scene.id } }));
+    }
+
+    private anim(target: Element, frames: Keyframe[] | PropertyIndexedKeyframes, options: KeyframeAnimationOptions = {}) {
+      const animation = target.animate(frames, {
+        easing: 'ease-in-out', fill: 'forwards', ...options,
+        duration: Number(options.duration ?? 300) * this.tempo,
+        delay: Number(options.delay ?? 0) * this.tempo,
+      });
+      if (this.paused) animation.pause();
+      return animation;
+    }
+
+    // Waits are animations too, so pausing stops the story where it is.
+    private wait(ms: number) {
+      return this.anim(this.$('[data-tick]'), { opacity: [1, 1] }, { duration: ms, fill: 'none' }).finished;
+    }
+
+    private step(n: number) {
+      this.querySelectorAll('[data-steps] li').forEach((item, index) => {
+        if (index + 1 === n) item.setAttribute('aria-current', 'step');
+        else item.removeAttribute('aria-current');
+      });
+    }
+
+    private rows() {
+      return this.$<SVGGElement>('[data-rows]');
+    }
+
+    private empty() {
+      this.$('[data-empty]').toggleAttribute('data-off', this.rows().childElementCount > 0);
+    }
+
+    private statuses(scene: StoryScene, state: StoryStep['state']) {
+      const values = scene.status(state);
+      for (const [id, text] of Object.entries(values)) {
+        const element = this.art.querySelector(`[data-system="${id}"] [data-status]`);
+        if (element) element.textContent = text;
+      }
+    }
+
+    private timer(text: string | null) {
+      this.$('[data-timer]').toggleAttribute('data-off', !text);
+      this.$('[data-timer-text]').textContent = text ?? '';
+    }
+
+    // Clock hands for a time after 10:00.
+    private hands(minute: number, animate: boolean) {
+      const clock = this.art.querySelector('[data-system="clock"]');
+      const pairs: Array<[Element | null | undefined, string]> = [
+        [clock?.querySelector('[data-minute]'), `rotate(${minute * 6}deg)`],
+        [clock?.querySelector('[data-hour]'), `rotate(${300 + minute / 2}deg)`],
+      ];
+      for (const [hand, transform] of pairs) {
+        if (!(hand instanceof SVGElement)) continue;
+        if (animate) this.anim(hand, { transform }, { duration: 900 });
+        else hand.style.transform = transform;
+      }
+    }
+
+    private screen(scene: StoryScene, text: string) {
+      const lines = screenLines[scene.reaction.kind];
+      const element = this.art.querySelector('[data-screen]');
+      element?.replaceChildren(...wrap(text, screenLimits[scene.reaction.kind]).slice(0, 2).map((line, index) =>
+        make('tspan', { x: 0, y: lines[index] }, line)));
+    }
+
+    private row(key: string, text: string, kind: ResultChange['kind'], slot: number) {
+      const group = make('g', { class: `row row--${kind}`, 'data-row': key, transform: `translate(204 ${ROWS[slot] ?? ROWS[0]})` });
+      const inner = make('g', { class: 'row-in' });
+      inner.append(
+        make('path', { class: 'row-box', d: box(0, 0, 152, 24, 6, this.seed++, 0.5).fill }),
+        make('path', { class: 'row-mark', d: circle(12, 12, 8) }),
+        make('text', { class: 'row-symbol', x: 12, y: 16.5 }, symbols[kind]),
+        make('text', { class: 'row-text', x: 26, y: 17 }, text),
+      );
+      group.append(inner);
+      return group;
+    }
+
+    private paper(text: string, className: string) {
+      const group = make('g', { class: className });
+      const label = make('text', { y: 5 }, text);
+      group.append(label);
+      this.$('[data-fx]').append(group);
+      const width = Math.max(label.getComputedTextLength() || text.length * 7, 30) + 20;
+      group.prepend(make('path', { class: 'paper-box', d: box(-width / 2, -13, width, 26, 4, this.seed++, 0.6).fill }));
+      return group;
+    }
+
+    private async perform(scene: StoryScene) {
+      this.reset(scene);
+      this.tempo = 1;
+      await this.anim(this.$('[data-stage]'), { opacity: [0, 1] }, { duration: 400 }).finished;
+      this.step(1);
+      await this.write();
+      this.step(2);
+      await this.bootstrap(scene);
+      let answered = false;
+      for (const outcome of play(scene)) {
+        const system = scene.systems.find((candidate) => candidate.id === outcome.change.system);
+        const slip = system?.kind === 'clock' ? await this.tick(scene, outcome) : await this.send(scene, outcome);
+        if (!outcome.changes.length) {
+          this.step(3);
+          await this.quiet(slip);
+          continue;
+        }
+        const removal = outcome.changes.every((change) => change.kind === 'removed');
+        this.step(removal ? 6 : answered ? 5 : 4);
+        await this.apply(outcome, slip);
+        if (!removal && !answered) {
+          answered = true;
+          await this.wait(500);
+          this.step(5);
+        }
+        await this.deliver(scene, outcome);
+      }
+      await this.wait(1800);
+      await this.anim(this.$('[data-stage]'), { opacity: [1, 0] }, { duration: 450 }).finished;
+    }
+
+    // 1. The question is written on the card.
+    private async write() {
+      const lines = [...this.$('[data-ask]').querySelectorAll('tspan')];
+      for (const line of lines) {
+        await this.anim(line, { clipPath: ['inset(0 100% 0 0)', 'inset(0 0% 0 0)'] },
+          { duration: 160 + (line.textContent ?? '').length * 28, easing: 'linear', fill: 'both' }).finished;
+      }
+      await this.wait(500);
+    }
+
+    // 2. Drasi reads the current data from each system, then watches for changes.
+    private async bootstrap(scene: StoryScene) {
+      const empty = this.$('[data-empty]');
+      empty.textContent = 'Loading the current answer…';
+      empty.removeAttribute('data-off');
+      await Promise.all(places(scene).map(async (system, index) => {
+        const slip = this.paper('current data', 'paper paper--snapshot');
+        await this.anim(slip, [
+          { transform: `translate(${system.x + 80}px, ${system.y - 4}px) scale(.4)`, opacity: 0 },
+          { opacity: 1, offset: 0.3 },
+          { transform: `translate(${LAND.x}px, 200px) scale(.6)`, opacity: 0 },
+        ], { duration: 900, delay: index * 200, easing: 'ease-in-out' }).finished;
+        slip.remove();
+      }));
+      empty.textContent = 'No rows yet';
+      this.empty();
+      await this.wait(700);
+    }
+
+    // 3. A system changes, and a note of the change flies to Drasi.
+    private async send(scene: StoryScene, outcome: StoryStep) {
+      const place = places(scene).find((system) => system.id === outcome.change.system);
+      if (!place) throw new Error(`No system ${outcome.change.system}`);
+      const target = this.art.querySelector(`[data-system="${place.id}"]`);
+      const wiggle = target?.querySelector('.wiggle');
+      if (wiggle) this.anim(wiggle, { transform: ['rotate(0deg)', 'rotate(-6deg)', 'rotate(5deg)', 'rotate(0deg)'] }, { duration: 420, fill: 'none' });
+      this.statuses(scene, outcome.state);
+      const stamp = target?.querySelector('.status-in');
+      if (stamp) this.anim(stamp, { transform: ['scale(1.25)', 'scale(1)'] }, { duration: 320, easing: 'cubic-bezier(.5,0,.6,1.4)' });
+      await this.wait(300);
+      const slip = this.paper(outcome.change.slip, 'paper');
+      await this.anim(slip, [
+        { transform: `translate(${place.x + 80}px, ${place.y - 4}px) scale(.4)`, opacity: 0 },
+        { opacity: 1, offset: 0.25 },
+        { transform: `translate(${LAND.x}px, ${LAND.y}px) scale(1) rotate(-3deg)`, opacity: 1 },
+      ], { duration: 850, easing: 'cubic-bezier(.3,.7,.4,1)' }).finished;
+      this.timer(scene.scheduled?.(outcome.state) ?? null);
+      return slip;
+    }
+
+    // Time passes. When a scheduled check falls due, Drasi evaluates the query again with no new data.
+    private async tick(scene: StoryScene, outcome: StoryStep) {
+      this.hands(Number(outcome.state.minute), true);
+      await this.wait(500);
+      this.statuses(scene, outcome.state);
+      const slip = this.paper(outcome.change.slip, 'paper paper--time');
+      await this.anim(slip, [
+        { transform: `translate(${LAND.x + 60}px, ${LAND.y}px) scale(.6)`, opacity: 0 },
+        { transform: `translate(${LAND.x}px, ${LAND.y}px) scale(1)`, opacity: 1 },
+      ], { duration: 600, easing: 'ease-out' }).finished;
+      if (outcome.changes.length) {
+        const timer = this.$('[data-timer]');
+        await this.anim(timer, { transform: ['scale(1)', 'scale(1.2)', 'scale(1)'] }, { duration: 500 }).finished;
+      }
+      this.timer(scene.scheduled?.(outcome.state) ?? null);
+      return slip;
+    }
+
+    // The answer is the same: Drasi notes it, discards the change, and sends nothing.
+    private async quiet(slip: SVGGElement) {
+      const line = this.$('[data-card-line]');
+      this.anim(line, { opacity: [1, 0.45, 1] }, { duration: 500, fill: 'none' });
+      await this.wait(350);
+      const same = make('text', { class: 'same', x: 356, y: 162 }, '= unchanged');
+      this.$('[data-fx]').append(same);
+      await this.anim(same, { opacity: [0, 1] }, { duration: 260 }).finished;
+      await this.wait(700);
+      await this.anim(slip, [
+        { transform: `translate(${LAND.x}px, ${LAND.y}px) scale(1) rotate(-3deg)`, opacity: 1 },
+        { transform: `translate(${LAND.x + 12}px, ${LAND.y - 14}px) scale(.8) rotate(4deg)`, opacity: 0 },
+      ], { duration: 500, easing: 'ease-in' }).finished;
+      slip.remove();
+      await this.anim(same, { opacity: [1, 0] }, { duration: 300 }).finished;
+      same.remove();
+      await this.wait(250);
+    }
+
+    // 4. The answer changes: rows join, change, or leave the result.
+    private async apply(outcome: StoryStep, slip: SVGGElement) {
+      const line = this.$('[data-card-line]');
+      this.anim(line, { opacity: [1, 0.45, 1] }, { duration: 500, fill: 'none' });
+      await this.anim(slip, [
+        { transform: `translate(${LAND.x}px, ${LAND.y}px) scale(1) rotate(-3deg)`, opacity: 1 },
+        { transform: `translate(${LAND.x}px, 186px) scale(.35)`, opacity: 0 },
+      ], { duration: 550, easing: 'ease-in' }).finished;
+      slip.remove();
+      const rows = this.rows();
+      for (const change of outcome.changes) {
+        const existing = rows.querySelector<SVGGElement>(`[data-row="${change.key}"]`);
+        if (change.kind === 'added') {
+          const row = this.row(change.key, change.text, 'added', rows.childElementCount);
+          rows.append(row);
+          this.empty();
+          const inner = row.querySelector('.row-in') ?? row;
+          await this.anim(inner, [{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'scale(1.06)', offset: 0.7 },
+            { opacity: 1, transform: 'scale(1)' }], { duration: 450, easing: 'ease-out' }).finished;
+        } else if (change.kind === 'updated' && existing) {
+          existing.setAttribute('class', 'row row--updated');
+          const symbol = existing.querySelector('.row-symbol');
+          if (symbol) symbol.textContent = symbols.updated;
+          const text = existing.querySelector('.row-text');
+          if (text) text.textContent = change.text;
+          await this.anim(existing.querySelector('.row-in') ?? existing, { opacity: [0.3, 1], transform: ['scale(1.06)', 'scale(1)'] },
+            { duration: 450 }).finished;
+        } else if (change.kind === 'removed' && existing) {
+          existing.setAttribute('class', 'row row--removed');
+          const symbol = existing.querySelector('.row-symbol');
+          if (symbol) symbol.textContent = symbols.removed;
+          await this.wait(450);
+          await this.anim(existing, { opacity: [1, 0] }, { duration: 450 }).finished;
+          existing.remove();
+          this.empty();
+        }
+      }
+      await this.wait(300);
+    }
+
+    // 5. Drasi sends exactly what changed, and the Reaction acts.
+    private async deliver(scene: StoryScene, outcome: StoryStep) {
+      const change = outcome.changes[0];
+      const note = this.paper(`${symbols[change.kind]} ${change.key}`, `paper paper--${change.kind}`);
+      await this.anim(note, [
+        { transform: `translate(360px, 190px) scale(.5)`, opacity: 0 },
+        { opacity: 1, offset: 0.2 },
+        { transform: `translate(${DEVICE.x}px, ${DEVICE.y - 4}px) scale(1)`, opacity: 1 },
+      ], { duration: 800, easing: 'cubic-bezier(.3,.7,.4,1)' }).finished;
+      await this.anim(note, { opacity: [1, 0], transform: [`translate(${DEVICE.x}px, ${DEVICE.y - 4}px) scale(1)`,
+        `translate(${DEVICE.x}px, ${DEVICE.y - 4}px) scale(.4)`] }, { duration: 260 }).finished;
+      note.remove();
+      this.screen(scene, scene.act(change, outcome.state));
+      const body = this.art.querySelector('.device-body');
+      if (body) await this.anim(body, { transform: ['scale(1)', 'scale(1.06)', 'scale(1)'] }, { duration: 420, fill: 'none' }).finished;
+      await this.wait(1300);
+    }
+  }
+
+  if (!customElements.get('change-story')) customElements.define('change-story', ChangeStory);
+</script>
+
+<style is:global>
+  :root {
+    --cs-board: #172022; --cs-ink: #e9f2ec; --cs-muted: #9fb3ab; --cs-soft: #3c4b47; --cs-paper: #22302d;
+    --cs-card: #1d2a28; --cs-db: #2a4a3f; --cs-screen: #152a24; --cs-accent: #8ee6a9; --cs-alert: #ff9a7a;
+    --cs-update: #f2c76b; --cs-light: #57d98a;
+  }
+  :root[data-theme='light'] {
+    --cs-board: #fbfcfa; --cs-ink: #22302c; --cs-muted: #5a6c66; --cs-soft: #cdd8d2; --cs-paper: #ffffff;
+    --cs-card: #f4faf6; --cs-db: #d9efe3; --cs-screen: #eef8f2; --cs-accent: #087c45; --cs-alert: #c8462a;
+    --cs-update: #a76a00; --cs-light: #10a05a;
+  }
+  change-story { display: block; }
+  change-story [data-off] { display: none; }
+  change-story .story-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 2rem; margin-bottom: .45rem; }
+  change-story .story-label { color: var(--sl-color-accent-high); font-size: .78rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+  change-story .story-toggle { cursor: pointer; padding: .22rem .8rem; border: 1px solid var(--sl-color-hairline); border-radius: 1rem; background: var(--drasi-surface); color: var(--sl-color-white); font: 600 .78rem/1.3 var(--sl-font); }
+  change-story .story-toggle:hover { border-color: var(--sl-color-accent); color: var(--sl-color-accent-high); }
+  change-story .story-board { overflow: hidden; border: 1px solid var(--sl-color-hairline); border-radius: .8rem; background: var(--cs-board); }
+  change-story svg[data-svg] { display: block; width: 100%; height: auto; }
+  change-story svg text { font-family: 'Patrick Hand', 'Comic Sans MS', cursive; fill: var(--cs-ink); }
+  change-story .ink { fill: none; stroke: var(--cs-ink); stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+  change-story .thin { stroke-width: 1.5; }
+  change-story .thick { stroke-width: 3.2; }
+  change-story .ghost { fill: none; stroke: none; }
+  change-story .ground { fill: none; stroke: var(--cs-soft); stroke-width: 2.2; stroke-linecap: round; }
+  change-story .zone { font-size: 17px; text-anchor: middle; fill: var(--cs-muted); }
+  change-story .f-db { fill: var(--cs-db); }
+  change-story .f-paper { fill: var(--cs-paper); }
+  change-story .f-ink { fill: var(--cs-ink); }
+  change-story .f-card { fill: var(--cs-card); }
+  change-story .f-screen { fill: var(--cs-screen); }
+  change-story .f-light { fill: var(--cs-light); }
+  change-story .system-name { font-size: 15px; text-anchor: middle; }
+  change-story .system-detail { font-size: 12px; text-anchor: middle; fill: var(--cs-muted); }
+  change-story .status-box { fill: var(--cs-paper); stroke: var(--cs-accent); stroke-width: 1.6; }
+  change-story .status-text { font-size: 13px; text-anchor: middle; }
+  change-story .card-title { font-size: 16px; }
+  change-story .ask { font-size: 16px; }
+  change-story .result-label { font-size: 11px; letter-spacing: .12em; fill: var(--cs-muted); }
+  change-story .empty { font-size: 14px; text-anchor: middle; fill: var(--cs-muted); }
+  change-story .row-box { fill: var(--cs-paper); stroke: var(--cs-accent); stroke-width: 1.6; }
+  change-story .row-mark { fill: var(--cs-accent); }
+  change-story .row-symbol { font-size: 15px; text-anchor: middle; fill: var(--cs-board) !important; font-weight: 700; }
+  change-story .row-text { font-size: 14px; }
+  change-story .row--updated .row-box { stroke: var(--cs-update); }
+  change-story .row--updated .row-mark { fill: var(--cs-update); }
+  change-story .row--removed .row-box { stroke: var(--cs-alert); stroke-dasharray: 4 3; }
+  change-story .row--removed .row-mark { fill: var(--cs-alert); }
+  change-story .row--removed .row-text { text-decoration: line-through; fill: var(--cs-muted); }
+  change-story .timer-text { font-size: 14px; fill: var(--cs-update); }
+  change-story .timer .ink { stroke: var(--cs-update); }
+  change-story .device-title { font-size: 11px; letter-spacing: .08em; text-anchor: middle; fill: var(--cs-muted); }
+  change-story .device-text { font-size: 15px; text-anchor: middle; }
+  change-story .paper text { font-size: 15px; text-anchor: middle; }
+  change-story .paper-box { fill: var(--cs-paper); stroke: var(--cs-ink); stroke-width: 1.6; }
+  change-story .paper--snapshot .paper-box { stroke-dasharray: 4 3; }
+  change-story .paper--time .paper-box { stroke: var(--cs-update); }
+  change-story .paper--added .paper-box { stroke: var(--cs-accent); stroke-width: 2.6; }
+  change-story .paper--updated .paper-box { stroke: var(--cs-update); stroke-width: 2.6; }
+  change-story .paper--removed .paper-box { stroke: var(--cs-alert); stroke-width: 2.6; }
+  change-story .same { font-size: 13px; text-anchor: end; fill: var(--cs-accent); }
+  change-story :is(.hand, .status-in, .device-body, .timer, .row-in) { transform-box: fill-box; transform-origin: 50% 50%; }
+  change-story .wiggle { transform-box: fill-box; transform-origin: 50% 80%; }
+  change-story .story-steps { display: grid; gap: .3rem; margin: .8rem 0 0; padding: 0; list-style: none; }
+  change-story .story-steps li { display: flex; align-items: baseline; gap: .55rem; margin: 0; color: var(--sl-color-white); font-size: .9rem; line-height: 1.45; transition: opacity .25s; }
+  change-story .story-number { flex: none; display: inline-grid; place-items: center; width: 1.3rem; height: 1.3rem; border: 1.5px solid var(--sl-color-hairline); border-radius: 50%; color: var(--sl-color-gray-3); font: 650 .68rem/1 var(--sl-font); }
+  change-story[data-playing] .story-steps li:not([aria-current]) { opacity: .5; }
+  change-story .story-steps li[aria-current] .story-number { border-color: var(--sl-color-accent); background: var(--sl-color-accent); color: var(--sl-color-black); }
+  change-story .story-query { margin-top: .7rem; font-size: .85rem; }
+  change-story .story-query summary { cursor: pointer; color: var(--sl-color-accent-high); font-weight: 600; }
+  change-story .story-query pre { margin: .45rem 0 0; padding: .6rem .75rem; overflow-x: auto; border: 1px solid var(--sl-color-hairline); border-radius: .4rem; background: var(--drasi-surface); font: .78rem/1.5 var(--sl-font-mono); }
+</style>

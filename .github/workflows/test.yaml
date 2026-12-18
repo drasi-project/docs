@@ -13,15 +13,13 @@ permissions:
 
 jobs:
   build:
-    name: Build and Test Hugo Website
+    name: Build website and test archived Kubernetes examples
     runs-on: e2e-tester
     env:
-      HUGO_VERSION: 0.128.0
+      ASTRO_TELEMETRY_DISABLED: '1'
     steps:
       - name: Checkout docs repo
         uses: actions/checkout@v5
-        with:
-          submodules: true
 
       - name: Get Release ID by Tag
         id: get_release
@@ -79,26 +77,10 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v5
         with:
-          node-version: '22'
+          node-version: '24'
 
-      - name: Setup Hugo
-        uses: peaceiris/actions-hugo@v3.2.1
-        with:
-          hugo-version: ${{ env.HUGO_VERSION }}
-          extended: true
-
-      - name: Setup Docsy
-        run: |
-          cd docs
-          sudo npm install -D --save autoprefixer
-          sudo npm install -D --save postcss-cli
-          cd themes/docsy
-          npm install 
-
-      - name: Build Hugo Site
-        run: |
-          cd docs
-          hugo
+      - name: Build Astro site
+        run: npm ci && npm run build
 
       - name: Test Docs
         working-directory: tests

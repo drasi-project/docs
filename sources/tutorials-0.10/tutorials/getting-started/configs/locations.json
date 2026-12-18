@@ -1,0 +1,6 @@
+[
+  {"operation": "insert", "element": {"type": "node", "id": "brian", "labels": ["UserLocation"], "properties": {"name": "Brian Kernighan", "location": "Building A, Floor 3", "status": "online"}}},
+  {"operation": "insert", "element": {"type": "node", "id": "buzz", "labels": ["UserLocation"], "properties": {"name": "Buzz Lightyear", "location": "Space Station", "status": "away"}}},
+  {"operation": "insert", "element": {"type": "node", "id": "antoninus", "labels": ["UserLocation"], "properties": {"name": "Antoninus", "location": "Rome", "status": "offline"}}},
+  {"operation": "insert", "element": {"type": "node", "id": "david", "labels": ["UserLocation"], "properties": {"name": "David", "location": "Rome", "status": "online"}}}
+]

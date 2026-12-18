@@ -1,0 +1,90 @@
+# Copyright 2026 The Drasi Authors. Licensed under the Apache License, Version 2.0.
+# Run sections in walkthrough order. Change ports here if you changed .env.
+# Query results are not read here: they leave the graph only through
+# reactions (python3 scripts/demo.py results <query>, stream <query>).
+@baseUrl = http://127.0.0.1:8180
+@instance = getting-started-server
+@api = {{baseUrl}}/api/v1/instances/{{instance}}
+
+### The instance, its revision and each component's status
+GET {{api}}/runtime
+
+### The instance's definition, as YAML
+GET {{api}}/definition
+Accept: application/yaml
+
+### Source status
+GET {{api}}/sources/my-postgres/status
+
+### Step 4: a query that reads the all-messages query
+POST {{api}}/continuous-models
+Content-Type: application/yaml
+
+< ./configs/hello-world-senders.yaml
+
+### The Log Reaction binds its inputs: recreate it, reading both queries
+PUT {{api}}/reactions/log-reaction?replace=true
+Content-Type: application/yaml
+
+< ./configs/log-reaction.yaml
+
+### Step 5: aggregation
+POST {{api}}/continuous-models
+Content-Type: application/yaml
+
+< ./configs/message-counts.yaml
+
+### Step 6: source-based change timestamps
+POST {{api}}/continuous-models
+Content-Type: application/yaml
+
+< ./configs/inactive-senders.yaml
+
+### Step 7: the HTTP Source for locations
+POST {{api}}/sources
+Content-Type: application/yaml
+
+< ./configs/location-tracker.yaml
+
+### Join the query output with location data
+POST {{api}}/continuous-models
+Content-Type: application/yaml
+
+< ./configs/messages-with-location.yaml
+
+### Send the four initial locations through the Server to the HTTP Source
+POST {{api}}/sources/location-tracker/push
+Content-Type: application/json
+
+< ./configs/locations.json
+
+### Move Brian
+POST {{api}}/sources/location-tracker/push
+Content-Type: application/json
+
+{"operation":"update","element":{"type":"node","id":"brian","labels":["UserLocation"],"properties":{"name":"Brian Kernighan","location":"Conference Room B","status":"away"}}}
+
+### After inserting Carol's message in PostgreSQL, add her location
+POST {{api}}/sources/location-tracker/push
+Content-Type: application/json
+
+{"operation":"insert","element":{"type":"node","id":"carol","labels":["UserLocation"],"properties":{"name":"Carol","location":"Home Office","status":"online"}}}
+
+### Step 8: preview the edited export (defaults.stateStore.continuousModels: durable;
+# the join with stateStore: memory). Adjust the run directory to your DRASI_RUN_ID.
+POST {{api}}/definition/preview
+Content-Type: application/yaml
+
+< ./.runtime/getting-started-cg/definition.yaml
+
+### Step 8: apply it as the instance's whole definition
+PUT {{api}}/definition
+Content-Type: application/yaml
+
+< ./.runtime/getting-started-cg/definition.yaml
+
+### The recorded configuration changes after revision 1
+GET {{api}}/changes?after=1
+
+### List reactions (confirm the CLI removes its own temporary reaction on exit)
+GET {{api}}/reactions

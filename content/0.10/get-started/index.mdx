@@ -1,0 +1,56 @@
+---
+title: Get started
+description: Choose how to run Drasi, based on what you are building and the tools you know.
+tableOfContents: false
+weight: 1
+---
+
+import PathCards from '@components/PathCards.astro';
+
+Every way of running Drasi uses the same ideas: Sources bring in changes,
+Continuous Queries keep the answers you care about current, and Reactions act
+when those answers change. Choose the one that fits what you are building and
+the tools you know. Each has its own first steps.
+
+<PathCards />
+
+## Still deciding?
+
+- **Do you want Drasi inside your own Rust program?** Use **DrasiLib**. Your
+  application owns the graph, feeds it data, and controls its lifecycle.
+- **Would you rather configure a service than write code?** Use
+  **Drasi Server**. Describe Sources, queries, and Reactions in YAML, and connect
+  to it from any language. If you are not sure, start here.
+- **Do you run Kubernetes and want Drasi as a platform on your cluster?** Use
+  **Drasi for Kubernetes**, which is documented in version 0.9.
+- **Are you building AI agents that should act when something happens?** Use
+  **Agent Activator**.
+
+New to Drasi? Read [Why Drasi?](/0.10/concepts/overview/) first, or watch it
+work on the [home page](/).
+
+## How the ways of running Drasi compare
+
+| | DrasiLib | Drasi Server | Drasi for Kubernetes |
+| --- | --- | --- | --- |
+| Runs as | Part of your Rust process | A standalone process or container | Services on a Kubernetes cluster |
+| You describe the graph with | Rust code, a graph definition, or both | YAML configuration, the REST API, or the Web UI | Drasi resources and the Drasi CLI |
+| Your applications connect through | Rust APIs, in-process components, and Reactions | Sources and Reactions such as HTTP, gRPC, and Server-Sent Events | Sources and Reactions |
+| You extend it with | Your own components, factories, and plugins | Plugins that the Server loads | See the [version 0.9 documentation](/0.9/drasi-kubernetes/) |
+| Documentation | [Version 0.10](/0.10/drasi-lib/) | [Version 0.10](/0.10/drasi-server/) | [Version 0.9](/0.9/drasi-kubernetes/) |
+
+DrasiLib and Drasi Server share one processing model. Drasi Server embeds
+DrasiLib: it hosts one or more DrasiLib instances, loads separately built
+plugins, and adds configuration files, a REST API, and a Web UI. Both use the
+same [graph definition](/0.10/reference/graph-definition/) format, component
+vocabulary, and [capability model](/0.10/reference/capabilities/). A Rust
+application can also supply components of its own; a Server definition uses the
+kinds that its installed plugins provide.
+
+## Before you begin
+
+The 0.10 documentation describes the current DrasiLib and Drasi Server source.
+To run its examples, [get the matching source](/0.10/how-to/get-the-source/):
+an older published crate or Server binary may expose different interfaces.
+Language bindings track their own DrasiLib versions; check a binding's
+documentation before using a Rust example with it.

@@ -1,0 +1,138 @@
+---
+import { pageVersion } from '../lib/paths';
+const version = pageVersion(Astro.locals.starlightRoute.entry.id) ?? '0.10';
+---
+
+<drasi-search data-version={version} data-development={import.meta.env.DEV ? 'true' : undefined}>
+  <button class="search-trigger" type="button" disabled aria-label="Search documentation" aria-keyshortcuts="Control+K Meta+K">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+      <circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" />
+    </svg>
+    <span>Search docs</span><kbd>K</kbd>
+  </button>
+  <dialog class="search-dialog" aria-label="Search Drasi documentation">
+    <div class="search-dialog-header">
+      <strong>Search Drasi</strong><button type="button" data-close-search aria-label="Close search">Esc</button>
+    </div>
+    <label for="docs-search-input">What are you looking for?</label>
+    <input id="docs-search-input" type="search" autocomplete="off" placeholder="Try replay, plugins, or graph definitions" />
+    <div class="search-scope">
+      <label for="docs-search-scope">Search in</label>
+      <select id="docs-search-scope">
+        <option value="0.10" selected={version === '0.10'}>0.10 and shared pages</option>
+        <option value="0.9" selected={version === '0.9'}>0.9 and shared pages</option>
+        <option value="all">All documentation</option>
+      </select>
+    </div>
+    <p class="search-status" role="status" aria-live="polite"></p>
+    <ol class="search-results"></ol>
+  </dialog>
+</drasi-search>
+
+<script>
+  interface SearchDocument {
+    url: string;
+    excerpt: string;
+    meta: { title: string };
+  }
+  interface SearchIndex {
+    options(options: { baseUrl: string }): Promise<void>;
+    search(query: string, options: { filters?: { any: Array<{ version: string }> } }): Promise<{
+      results: Array<{ data(): Promise<SearchDocument> }>;
+    }>;
+  }
+
+  class DrasiSearch extends HTMLElement {
+    connectedCallback() {
+      const trigger = this.querySelector<HTMLButtonElement>('.search-trigger');
+      const dialog = this.querySelector<HTMLDialogElement>('dialog');
+      const input = this.querySelector<HTMLInputElement>('input');
+      const scope = this.querySelector<HTMLSelectElement>('select');
+      const status = this.querySelector<HTMLElement>('.search-status');
+      const results = this.querySelector<HTMLOListElement>('.search-results');
+      const close = this.querySelector<HTMLButtonElement>('[data-close-search]');
+      if (!trigger || !dialog || !input || !scope || !status || !results || !close) {
+        throw new Error('The search interface is incomplete');
+      }
+
+      let index: Promise<SearchIndex> | undefined;
+      let generation = 0;
+      let timeout: ReturnType<typeof setTimeout>;
+      const open = () => {
+        dialog.showModal();
+        input.focus();
+        if (this.dataset.development) status.textContent = 'Search is available in the built preview. Run npm run build, then npm run preview.';
+      };
+      trigger.disabled = false;
+      trigger.addEventListener('click', open);
+      close.addEventListener('click', () => dialog.close());
+      dialog.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          dialog.close();
+        }
+      });
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) dialog.close();
+      });
+      dialog.addEventListener('close', () => trigger.focus());
+      window.addEventListener('keydown', (event) => {
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+          event.preventDefault();
+          if (dialog.open) dialog.close();
+          else open();
+        }
+      });
+
+      const search = async () => {
+        const request = ++generation;
+        const query = input.value.trim();
+        results.replaceChildren();
+        if (query.length < 2) {
+          status.textContent = this.dataset.development ? 'Search is available in the built preview.' : 'Type at least two characters.';
+          return;
+        }
+        if (this.dataset.development) return;
+        status.textContent = 'Searching...';
+        try {
+          index ??= import(/* @vite-ignore */ `${import.meta.env.BASE_URL}pagefind/pagefind.js`).then(async (module: SearchIndex) => {
+            await module.options({ baseUrl: import.meta.env.BASE_URL });
+            return module;
+          });
+          const pagefind = await index;
+          const response = await pagefind.search(query, scope.value === 'all' ? {} :
+            { filters: { any: [{ version: scope.value }, { version: 'shared' }] } });
+          const documents = await Promise.all(response.results.slice(0, 20).map((result) => result.data()));
+          if (request !== generation) return;
+          status.textContent = response.results.length ?
+            `${response.results.length} results${response.results.length > 20 ? '; showing the first 20' : ''}.` :
+            'No results in this scope. Try another term or choose All documentation.';
+          for (const document of documents) {
+            const item = window.document.createElement('li');
+            const link = window.document.createElement('a');
+            link.href = document.url;
+            link.textContent = document.meta.title;
+            const excerpt = window.document.createElement('p');
+            excerpt.textContent = new DOMParser().parseFromString(document.excerpt, 'text/html').body.textContent;
+            const location = window.document.createElement('small');
+            location.textContent = new URL(document.url, window.location.href).pathname;
+            item.append(link, location, excerpt);
+            results.append(item);
+          }
+        } catch (error) {
+          if (request !== generation) return;
+          status.textContent = 'Search could not load. Check your connection and try again.';
+          console.error('Drasi documentation search failed', error);
+          index = undefined;
+        }
+      };
+      input.addEventListener('input', () => {
+        clearTimeout(timeout);
+        ++generation;
+        timeout = setTimeout(search, 150);
+      });
+      scope.addEventListener('change', search);
+    }
+  }
+  if (!customElements.get('drasi-search')) customElements.define('drasi-search', DrasiSearch);
+</script>

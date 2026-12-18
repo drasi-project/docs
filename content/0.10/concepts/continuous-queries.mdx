@@ -1,0 +1,227 @@
+---
+title: Continuous Queries
+description: Describe what matters once and get an always-current result, with a precise account of every change.
+section: explanation
+weight: 30
+related:
+  - label: Query language reference
+    href: /0.10/reference/query-language/
+  - label: Drasi functions
+    href: /0.10/reference/query-language/drasi-custom-functions/
+  - label: Query model configuration
+    href: /0.10/reference/components/continuous-models/query/configuration/
+  - label: Write Continuous Queries (DrasiLib)
+    href: /0.10/drasi-lib/tutorials/developer-guide/03-write-continuous-queries/
+---
+
+import ResultChangeExplorer from '@components/ResultChangeExplorer.astro';
+
+Continuous Queries are the heart of Drasi. They define which changes matter to
+your solution and what data to distribute when those changes occur. Unlike a
+query that runs once and returns a snapshot, a Continuous Query runs
+perpetually. It maintains an up-to-date **result** and reports precisely how
+that result changes.
+
+## Instantaneous and continuous queries
+
+When you run an **instantaneous query**, the database calculates the result at
+one point in time and returns it. While you work with that result, you have a
+static snapshot and know nothing of later changes. If you run the query again,
+the result may differ, but to learn *what* changed you must compare it with the
+previous result yourself.
+
+A **Continuous Query**, once started, keeps running until it is stopped. It
+incorporates every relevant change as it happens, so its result is always
+current. With each change, it works out exactly which result rows were added,
+updated, or removed, and sends that description to every component that
+subscribes to it.
+
+Step through the same changes with each kind of query. The example finds
+employees at risk from an environmental incident where they work:
+
+<ResultChangeExplorer />
+
+The storm shows something polling cannot: when a change leaves the result as
+it was, a Continuous Query sends nothing at all.
+
+When one source change alters several rows, as when the fire is reported, the
+query publishes those result changes together, so a Reaction can apply them as
+one unit. An updated row arrives as its complete new version, with the previous
+values when they are available.
+
+## Query languages
+
+Continuous Queries are written in **Cypher** (openCypher) or **GQL**, the ISO
+graph query language. Both are declarative graph query languages that let you:
+
+- describe, in one expression, which changes you want to detect and what data
+  each notification contains;
+- write conditions about property values and about the relationships between
+  data;
+- query data from several Sources together, even when the source systems have
+  no natural connection.
+
+Both match patterns written with round brackets for nodes and arrows for
+relationships. Choose the language with the query's `language` setting; `cypher`
+is the default. This is the query from the example above in each language:
+
+<drasi-tabs>
+<section data-tab-label="Cypher">
+
+<p class="tab-fallback-label"><strong>Cypher</strong></p>
+
+```cypher
+MATCH
+  (e:Employee)-[:ASSIGNED_TO]->(t:Team),
+  (m:Employee)-[:MANAGES]->(t:Team),
+  (e:Employee)-[:LOCATED_IN]->(:Building)-[:LOCATED_IN]->(r:Region),
+  (i:Incident {type:'environmental'})-[:OCCURS_IN]->(r:Region)
+WHERE
+  elementId(e) <> elementId(m) AND i.severity IN ['critical', 'extreme'] AND i.endTimeMs IS NULL
+RETURN
+  m.name AS ManagerName, m.email AS ManagerEmail,
+  e.name AS EmployeeName, e.email AS EmployeeEmail,
+  r.name AS RegionName,
+  elementId(i) AS IncidentId, i.severity AS IncidentSeverity, i.description AS IncidentDescription
+```
+
+</section>
+<section data-tab-label="GQL">
+
+<p class="tab-fallback-label"><strong>GQL</strong></p>
+
+```gql
+MATCH
+  (e:Employee)-[:ASSIGNED_TO]->(t:Team),
+  (m:Employee)-[:MANAGES]->(t:Team),
+  (e:Employee)-[:LOCATED_IN]->(:Building)-[:LOCATED_IN]->(r:Region),
+  (i:Incident {type:'environmental'})-[:OCCURS_IN]->(r:Region)
+WHERE
+  element_id(e) <> element_id(m) AND i.severity IN ['critical', 'extreme'] AND i.endTimeMs IS NULL
+RETURN
+  m.name AS ManagerName, m.email AS ManagerEmail,
+  e.name AS EmployeeName, e.email AS EmployeeEmail,
+  r.name AS RegionName,
+  element_id(i) AS IncidentId, i.severity AS IncidentSeverity, i.description AS IncidentDescription
+```
+
+</section>
+</drasi-tabs>
+
+The `MATCH` and `WHERE` clauses describe a pattern: employees located in a
+building, in a region with an active environmental incident of critical or
+extreme severity. Any combination of connected nodes with the required values
+is part of the result. The `RETURN` clause defines the shape of each result
+row. The [query language reference](/0.10/reference/query-language/) lists the
+supported syntax of each language.
+
+## Combine data from several sources
+
+A Continuous Query can match data from several Sources as if it were one graph,
+even when the source systems have no relationship between them. A **synthetic
+join** declares that relationship: nodes with matching property values are
+connected by a relationship that the query can match like any other.
+
+In the [Curbside pickup tutorial](/0.10/drasi-server/tutorials/curbside-pickup/),
+orders live in PostgreSQL and vehicles in MySQL. The `PICKUP_BY` join connects
+an order to the vehicle with the same license plate:
+
+```yaml
+pickup-state:
+  kind: drasi.continuous-model/query
+  inputs: [physical-ops, retail-ops]
+  config:
+    joins:
+      - id: PICKUP_BY
+        keys:
+          - {label: vehicles, property: plate}
+          - {label: orders, property: plate}
+    query: |
+      MATCH
+        (o:orders)-[:PICKUP_BY]->(v:vehicles)
+      RETURN
+        o.id AS orderId, o.status AS orderStatus,
+        o.customer_name AS customerName,
+        o.plate AS vehicleId, v.location AS vehicleLocation
+    result:
+      label: Pickup
+```
+
+A change in either database updates the same result immediately. Polling one
+database and looking up rows in the other would leave a blind spot between
+polls. The tutorial's `pickup-state` query returns more columns than this
+excerpt; its `result` setting labels each row `Pickup`.
+
+## Respond to time and to the absence of change
+
+Some conditions are about time: a driver has waited too long, or a shipment has
+not been scanned. No data changes at the moment such a condition becomes true,
+so a query can't depend on a change to notice it.
+
+Drasi's time functions schedule future work. In the curbside tutorial, a query
+flags a driver who has waited at the curb for more than ten seconds while the
+order is not ready:
+
+```cypher
+MATCH (p:Pickup)
+WHERE drasi.trueFor(
+  p.orderStatus <> 'ready' AND p.vehicleLocation = 'Curbside',
+  duration({ seconds: 10 }))
+RETURN p.orderId AS orderId, p.customerName AS customerName
+```
+
+`drasi.trueFor` schedules a re-evaluation for when the condition would have
+been true for ten seconds. If the condition stops being true first, the
+scheduled check is cancelled. Related functions evaluate a condition at a
+later time, check that it stays true until a deadline, keep sliding windows,
+and compare a value with its previous value. See
+[Drasi functions](/0.10/reference/query-language/drasi-custom-functions/).
+
+## Queries can feed queries
+
+A query's result is itself a set of changing graph nodes, so another query can
+read it. The curbside tutorial calculates the cross-database join once, in
+`pickup-state`, and the `delivery` and `delay` queries read its `Pickup` rows,
+as the time example above does, instead of repeating the join. The [Building comfort tutorial](/0.10/drasi-server/tutorials/building-comfort/)
+works the same way: it calculates each room's comfort once, reuses the room
+scores for floor averages, and reuses the floor averages for the building.
+
+## What a Continuous Query doesn't do
+
+A Continuous Query maintains a set of results rather than an ordered snapshot,
+so clauses that order or page results, such as `ORDER BY`, `SKIP`, and `LIMIT`,
+are not part of it. Sort and page results where you present them.
+
+## Query lifecycle
+
+When a Continuous Query starts, it:
+
+1. Subscribes to its inputs, which are usually Sources, stating the node and
+   relationship labels it needs.
+2. Loads its starting state, so its first result reflects the data that already
+   exists.
+3. Processes changes from its inputs, translating each into changes to its
+   result.
+
+It keeps running until it is stopped or removed. Its indexes and result are
+kept in a State Store: in memory, or in a persistent store when the query must
+resume after a restart. See [State and recovery](/0.10/concepts/state-and-recovery/).
+
+A Continuous Query is one kind of
+[Continuous Model](/0.10/concepts/continuous-models/), and everything a query
+does, such as maintaining state, loading a starting state, and recovering, is
+available to other Continuous Models too.
+
+## Configure Continuous Queries
+
+- **DrasiLib:** see
+  [Write Continuous Queries](/0.10/drasi-lib/tutorials/developer-guide/03-write-continuous-queries/)
+  in the developer guide.
+- **Drasi Server:** declare queries in the
+  [Server configuration](/0.10/drasi-server/reference/configuration/), as the
+  [tutorials](/0.10/drasi-server/tutorials/) do.
+- **Drasi for Kubernetes:** see
+  [Write Continuous Queries](/0.9/drasi-kubernetes/how-to-guides/write-continuous-queries/)
+  in version 0.9.
+- **Every setting:** see the
+  [query model configuration](/0.10/reference/components/continuous-models/query/configuration/).

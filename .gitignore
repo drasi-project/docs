@@ -7,3 +7,9 @@ dictionary.dic
 **/CLAUDE.md
 .plans
 .vscode/
+/.astro/
+/dist/
+/public/
+/src/content/docs/
+/src/generated/
+/.cache/

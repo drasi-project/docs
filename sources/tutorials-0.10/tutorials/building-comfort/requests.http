@@ -1,0 +1,85 @@
+# Copyright 2025 The Drasi Authors.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# =============================================================================
+# Drasi Server Building Comfort - HTTP Requests
+# =============================================================================
+# Use with the VSCode REST Client extension (humao.rest-client) or similar.
+# API documentation is served at http://localhost:8380/api/v1/docs/
+
+@baseUrl = http://127.0.0.1:8380
+@sseUrl = http://127.0.0.1:8381
+@instanceUrl = {{baseUrl}}/api/v1/instances/building-comfort-server
+
+### ==========================================================================
+### Health & Info
+### ==========================================================================
+
+### Health check
+GET {{baseUrl}}/health
+
+### List API versions
+GET {{baseUrl}}/api/versions
+
+### Confirm the instance is running, with each component's status
+GET {{instanceUrl}}/runtime
+
+### The instance's graph definition
+GET {{instanceUrl}}/definition
+Accept: application/yaml
+
+### ==========================================================================
+### Components
+### ==========================================================================
+
+### List the sources
+GET {{instanceUrl}}/sources
+
+### The building-facilities source's status
+GET {{instanceUrl}}/sources/building-facilities/status
+
+### List the queries
+GET {{instanceUrl}}/continuous-models
+
+### One query's definition entry
+GET {{instanceUrl}}/continuous-models/room-comfort
+
+### List the reactions
+GET {{instanceUrl}}/reactions
+
+### ==========================================================================
+### Results, through the dashboard SSE reaction
+### ==========================================================================
+
+### Shared room comfort (feeds floor rollups, room alerts and the dashboard)
+GET {{sseUrl}}/snapshot/room-comfort
+
+### Overall building comfort level
+GET {{sseUrl}}/snapshot/building-comfort-level-calc
+
+### Per-floor comfort levels
+GET {{sseUrl}}/snapshot/floor-comfort-level-calc
+
+### Rooms outside the comfortable band (alerts)
+GET {{sseUrl}}/snapshot/room-alert
+
+### Floors outside the comfortable band (alerts)
+GET {{sseUrl}}/snapshot/floor-alert
+
+### Building outside the comfortable band (alert)
+GET {{sseUrl}}/snapshot/building-alert
+
+### Every change of every query (SSE; stop the request to disconnect)
+GET {{sseUrl}}/events
+Accept: text/event-stream

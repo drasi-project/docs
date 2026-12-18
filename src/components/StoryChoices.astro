@@ -1,0 +1,40 @@
+---
+// Scenario buttons for the home page story. Each plays its scene on the board.
+import { defaultScene, scenes } from '../lib/change-stories';
+---
+
+<section class="story-choices" aria-labelledby="story-choices-title" data-story-choices>
+  <h2 id="story-choices-title">What should Drasi watch for?</h2>
+  <p class="story-choices-hint">Choose a story to watch it play.</p>
+  <div class="story-choice-grid">
+    {scenes.map((scene) => <button type="button" data-choice={scene.id}
+      aria-pressed={scene.id === defaultScene ? 'true' : 'false'} aria-controls="change-story" disabled>
+      <strong>{scene.label}</strong><span>{scene.hint}</span>
+    </button>)}
+  </div>
+</section>
+
+<script>
+  type Story = HTMLElement & { jump(id: string): void };
+
+  customElements.whenDefined('change-story').then(() => {
+    const story = document.getElementById('change-story') as Story | null;
+    const root = document.querySelector<HTMLElement>('[data-story-choices]');
+    if (!story || !root) return;
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('button[data-choice]')];
+    for (const button of buttons) {
+      button.disabled = false;
+      button.addEventListener('click', () => {
+        const id = button.dataset.choice;
+        if (!id) return;
+        story.jump(id);
+        const { top, bottom } = story.getBoundingClientRect();
+        if (top < 0 || bottom > innerHeight) story.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    }
+    story.addEventListener('scenechange', (event) => {
+      const { id } = (event as CustomEvent<{ id: string }>).detail;
+      for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.choice === id));
+    });
+  });
+</script>

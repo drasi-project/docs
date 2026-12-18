@@ -1,0 +1,101 @@
+---
+// Steps through the same changes twice: as an instantaneous query run again after each change, and as a
+// Continuous Query reporting its result changes. Without JavaScript every step is shown in order.
+import { incidentQuery, incidentSteps } from '../lib/incidents';
+
+const steps = incidentSteps();
+const fieldNames: Record<string, string> = { manager: 'manager', region: 'region', severity: 'severity' };
+const symbols = { added: '+', updated: '~', removed: '−' } as const;
+---
+
+<result-change-explorer class="rce not-content">
+  <div class="rce-toolbar" data-controls hidden>
+    <span class="rce-progress" data-progress aria-live="polite"></span>
+    <div class="rce-buttons">
+      <button type="button" data-previous>Previous</button>
+      <button type="button" class="rce-next" data-next>Next change</button>
+      <button type="button" data-restart>Start over</button>
+    </div>
+  </div>
+  <ol class="rce-steps" role="list">
+    {steps.map((step, index) => <li class="rce-step" data-step={index}>
+      <p class="rce-change">
+        <span class="rce-step-label">{index === 0 ? 'Start' : `Change ${index}`}: {step.label}</span>
+        <span>{step.description}</span>
+      </p>
+      <div class="rce-panels">
+        <section class="rce-panel rce-poll" aria-label="Instantaneous query, run again">
+          <p class="rce-panel-title">Instantaneous query, run again</p>
+          {step.rows.length ?
+            <table>
+              <thead><tr><th scope="col">Employee</th><th scope="col">Manager</th><th scope="col">Region</th><th scope="col">Severity</th></tr></thead>
+              <tbody>{step.rows.map((row) => <tr><td>{row.employee}</td><td>{row.manager}</td><td>{row.region}</td><td>{row.severity}</td></tr>)}</tbody>
+            </table> :
+            <p class="rce-empty">No rows</p>}
+          <p class="rce-note">{index === 0 ?
+            'You have a snapshot. Run the query again to see whether anything changed.' :
+            `${step.rows.length} ${step.rows.length === 1 ? 'row' : 'rows'}, previously ${step.previous}. To learn what changed, compare every row with the last result.`}</p>
+        </section>
+        <section class="rce-panel rce-continuous" aria-label="Continuous Query result changes">
+          <p class="rce-panel-title">Continuous Query reports</p>
+          {index === 0 ?
+            <p class="rce-empty">An empty result. The query keeps running.</p> :
+            step.changes.length ?
+              <ul class="rce-diff" role="list">
+                {step.changes.map((change) => <li class={`rce-${change.kind}`}>
+                  <span class="rce-symbol" aria-hidden="true">{symbols[change.kind]}</span>
+                  <span><strong>{change.kind === 'added' ? 'Added' : change.kind === 'updated' ? 'Updated' : 'Removed'}:</strong>
+                    {' '}{change.row.employee}, {change.row.region}
+                    {change.fields?.map((field) => <span class="rce-field"> ({fieldNames[field.name]} {field.from} → {field.to})</span>)}
+                  </span>
+                </li>)}
+              </ul> :
+              <p class="rce-empty">No result changes. Nothing is sent.</p>}
+        </section>
+      </div>
+    </li>)}
+  </ol>
+  <details class="rce-query">
+    <summary>Show the query</summary>
+    <pre><code>{incidentQuery}</code></pre>
+  </details>
+</result-change-explorer>
+
+<script>
+  class ResultChangeExplorer extends HTMLElement {
+    private current = 0;
+
+    connectedCallback() {
+      const steps = [...this.querySelectorAll<HTMLElement>('[data-step]')];
+      const controls = this.querySelector<HTMLElement>('[data-controls]');
+      const progress = this.querySelector<HTMLElement>('[data-progress]');
+      const previous = this.querySelector<HTMLButtonElement>('[data-previous]');
+      const next = this.querySelector<HTMLButtonElement>('[data-next]');
+      const restart = this.querySelector<HTMLButtonElement>('[data-restart]');
+      if (!steps.length || !controls || !progress || !previous || !next || !restart) {
+        throw new Error('The result change explorer is incomplete');
+      }
+      const show = (index: number) => {
+        this.current = Math.max(0, Math.min(index, steps.length - 1));
+        steps.forEach((step, position) => {
+          step.hidden = position !== this.current;
+          step.classList.toggle('rce-entering', position === this.current);
+        });
+        progress.textContent = this.current ? `Change ${this.current} of ${steps.length - 1}` : 'Before any change';
+        previous.disabled = this.current === 0;
+        next.disabled = this.current === steps.length - 1;
+      };
+      previous.addEventListener('click', () => show(this.current - 1));
+      next.addEventListener('click', () => show(this.current + 1));
+      restart.addEventListener('click', () => {
+        show(0);
+        next.focus();
+      });
+      controls.hidden = false;
+      this.dataset.enhanced = 'true';
+      show(0);
+    }
+  }
+
+  if (!customElements.get('result-change-explorer')) customElements.define('result-change-explorer', ResultChangeExplorer);
+</script>

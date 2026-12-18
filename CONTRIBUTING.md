@@ -32,6 +32,11 @@ $ git commit -s -m 'This is my commit message'
 Visual Studio Code has a setting, `git.alwaysSignOff` to automatically add a Signed-off-by line to commit messages. Search for "sign-off" in VS Code settings to find it and enable it.
 
 ## Running the spellchecker locally
+See [the repository readme](readme.md) for the Astro development workflow,
+version boundaries, and source-snapshot update procedure. Imported product
+documentation must be changed in its owning repository; the 0.9 archive is
+preserved rather than rewritten.
+
 The docs repository has a GitHub Actions workflow that uses [`pyspelling`](https://facelessuser.github.io/pyspelling/) to check for spelling mistakes. Passing this check is required for all PRs.
 
 To run the spellchecker locally:

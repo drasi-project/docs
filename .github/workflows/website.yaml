@@ -3,79 +3,70 @@ name: Drasi Website
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main, main-cg]
   pull_request:
-    branches:
-      - main
-      - feature-lib
+    branches: [main, main-cg]
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: "pages"
-  cancel-in-progress: false
+  group: website-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ASTRO_TELEMETRY_DISABLED: '1'
 
 jobs:
   build:
-    name: Build Hugo Website
-    if: github.event.action != 'closed'
+    name: Build and verify Astro website
     runs-on: ubuntu-latest
-    env:
-      HUGO_VERSION: 0.164.0
     steps:
-      - name: Checkout docs repo
+      - name: Checkout documentation
         uses: actions/checkout@v5
         with:
-          submodules: true
           lfs: true
-      - name: Setup Node
+      - name: Set up Node
         uses: actions/setup-node@v5
         with:
-          node-version: '22'
-      - name: Setup Hugo
-        uses: peaceiris/actions-hugo@v3.2.1
+          node-version: '24'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Check types and content transformations
+        run: npm run check
+      - name: Build the static site
+        run: npm run build
+      - name: Check routes, anchors, assets, and versions
+        run: npm run check:links
+      - name: Install browser for interactive checks
+        run: npx playwright install --with-deps chromium --only-shell
+      - name: Check navigation, scoped search, tabs, diagrams, and mobile layouts
+        run: npm run test:browser
+      - name: Save browser diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v5
         with:
-          hugo-version: ${{ env.HUGO_VERSION }}
-          extended: true
-      - name: Setup Go (for Hugo Modules)
-        uses: actions/setup-go@v5
-        with:
-          go-version-file: docs/go.mod
-          cache: true
-      - name: Setup Docsy
-        run: |
-          cd docs
-          sudo npm install -D --save autoprefixer
-          sudo npm install -D --save postcss-cli
-          cd themes/docsy
-          npm install
-      - name: Update learning-drasi-server module to latest main
-        run: |
-          cd docs
-          hugo mod get github.com/drasi-project/learning-drasi-server@main
-      - name: Download Go/Hugo Modules
-        run: |
-          cd docs
-          go mod download
-      - name: Build Hugo Site
-        run: |
-          cd docs
-          hugo --baseURL "https://drasi.io/" --cleanDestinationDir
+          name: browser-diagnostics
+          path: .cache/browser-results
+          retention-days: 7
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: ./docs/public/
+          path: dist
 
   deploy:
     name: Deploy to GitHub Pages
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy to GitHub Pages
+      - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v5

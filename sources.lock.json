@@ -1,0 +1,29 @@
+{
+  "archive": {
+    "repository": "drasi-project/docs",
+    "revision": "a57e65be2697795810166ae269d458810e981d15",
+    "directory": "docs"
+  },
+  "repositories": {
+    "drasi-core": {
+      "repository": "drasi-project/drasi-core",
+      "revision": "763f99f524a868a4cee97bbc22c62cd815a85eec",
+      "checkout": "../drasi-core"
+    },
+    "drasi-server": {
+      "repository": "drasi-project/drasi-server",
+      "revision": "27cd56699b99f3a500fb2d257f13f2e7f9764895",
+      "checkout": "../drasi-server"
+    },
+    "tutorials-0.9": {
+      "repository": "drasi-project/learning-drasi-server",
+      "revision": "47995e835854b86b006ad854e633ccca90b6e3dd",
+      "checkout": "../learning-drasi-server"
+    },
+    "tutorials-0.10": {
+      "repository": "drasi-project/learning-drasi-server",
+      "revision": "d96eb3784b0af0537f39ada73f7ea49a653f54ba",
+      "checkout": "../learning-drasi-server"
+    }
+  }
+}

@@ -1,0 +1,122 @@
+# The instance's graph definition. The PostgreSQL connection settings are
+# environment references (DRASI_PG_<SOURCE>_<SETTING>); see examples/postgres/README.md.
+apiVersion: drasi.io/v1
+autoInstallPlugins: false
+enableUi: true
+host:
+  default: 0.0.0.0
+  kind: EnvironmentVariable
+  name: SERVER_HOST
+hotReloadDebounceMs: 2000
+hotReloadPlugins: false
+
+# Each instance is described by its graph definition.
+instances:
+  - definition:
+      version: 1
+      instance:
+        id: getting-started-server
+      sources:
+        postgres-messages:
+          kind: drasi.source/postgres-changes
+          bootstrap:
+            provider: postgres-messages-bootstrap
+          config:
+            database: ${env:DRASI_PG_POSTGRES_MESSAGES_DATABASE}
+            feedbackIntervalMs: 1000
+            host: ${env:DRASI_PG_POSTGRES_MESSAGES_HOST}
+            ioTimeoutMs: 10000
+            maxProtocolBytes: 8388608
+            maxTransactionBytes: 8388608
+            maxTransactionChanges: 4096
+            maxTransactionDurationMs: 30000
+            password: ${env:DRASI_PG_POSTGRES_MESSAGES_PASSWORD}
+            persistent: false
+            port: ${env:DRASI_PG_POSTGRES_MESSAGES_PORT}
+            publication: ${env:DRASI_PG_POSTGRES_MESSAGES_PUBLICATION}
+            slotName: ${env:DRASI_PG_POSTGRES_MESSAGES_SLOT_NAME}
+            slotOwnership: external
+            sslMode: ${env:DRASI_PG_POSTGRES_MESSAGES_SSL_MODE}
+            tableKeys:
+            - keyColumns: [messageid]
+              table: message
+            tables: [message]
+            user: ${env:DRASI_PG_POSTGRES_MESSAGES_USER}
+      bootstrapProviders:
+        postgres-messages-bootstrap:
+          kind: drasi.bootstrap-provider/postgres-snapshot
+          config:
+            database: ${env:DRASI_PG_POSTGRES_MESSAGES_DATABASE}
+            host: ${env:DRASI_PG_POSTGRES_MESSAGES_HOST}
+            password: ${env:DRASI_PG_POSTGRES_MESSAGES_PASSWORD}
+            port: ${env:DRASI_PG_POSTGRES_MESSAGES_PORT}
+            sslMode: ${env:DRASI_PG_POSTGRES_MESSAGES_SSL_MODE}
+            tableKeys:
+            - keyColumns: [messageid]
+              table: message
+            tables: [message]
+            user: ${env:DRASI_PG_POSTGRES_MESSAGES_USER}
+      continuousModels:
+        hello-world-from:
+          kind: drasi.continuous-model/query
+          inputs: [postgres-messages]
+          config:
+            query: |
+              MATCH (m:message {message: 'Hello World'})
+              RETURN m.messageid AS MessageId, m.from AS MessageFrom
+        message-count:
+          kind: drasi.continuous-model/query
+          inputs: [postgres-messages]
+          config:
+            query: |
+              MATCH (m:message)
+              RETURN m.message AS Message, count(m) AS Frequency
+        inactive-people:
+          kind: drasi.continuous-model/query
+          inputs: [postgres-messages]
+          config:
+            query: |
+              MATCH (m:message)
+              WITH m.from AS MessageFrom, max(drasi.changeDateTime(m)) AS LastMessageTimestamp
+              WHERE LastMessageTimestamp <= datetime.realtime() - duration({ seconds: 20 })
+                OR drasi.trueLater(
+                     LastMessageTimestamp <= datetime.realtime() - duration({ seconds: 20 }),
+                     LastMessageTimestamp + duration({ seconds: 20 })
+                   )
+              RETURN MessageFrom, LastMessageTimestamp
+      reactions:
+        log-all-queries:
+          kind: drasi.reaction/log
+          inputs: [hello-world-from, message-count, inactive-people]
+          config:
+            defaultTemplate:
+              added:
+                template: '[{{query_name}}] + {{after}}'
+              deleted:
+                template: '[{{query_name}}] - {{before}}'
+              updated:
+                template: '[{{query_name}}] ~ {{before}} -> {{after}}'
+        sse-stream:
+          kind: drasi.reaction/sse
+          inputs: [hello-world-from, message-count, inactive-people]
+          config:
+            heartbeatIntervalMs: 30000
+            # The SSE plugin refuses an unauthenticated listener on any
+            # address but loopback.
+            host: ${env:SSE_HOST:-127.0.0.1}
+            port: ${env:SSE_PORT:-8081}
+            ssePath: /events
+            # The viewer (scripts/open-viewer.sh) reads the stream cross-origin.
+            corsAllowedOrigins: [http://localhost:5173]
+
+logLevel:
+  default: info
+  kind: EnvironmentVariable
+  name: LOG_LEVEL
+persistConfig: false
+pluginRegistry: ghcr.io/drasi-project
+port:
+  default: '8080'
+  kind: EnvironmentVariable
+  name: SERVER_PORT
+verifyPlugins: true

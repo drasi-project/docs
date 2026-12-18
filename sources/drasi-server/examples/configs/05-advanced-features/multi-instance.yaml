@@ -1,0 +1,210 @@
+# Copyright 2025 The Drasi Authors.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# =============================================================================
+# Advanced Features - Multi-Instance Configuration
+# =============================================================================
+#
+# NOTE: This is a CONCEPTUAL example demonstrating multi-instance architecture.
+# The queries reference labels (Event, Health, etc.) that don't match the mock
+# source output (SensorReading, Counter, Generic). Replace mock sources with
+# real data sources for production use.
+#
+# DrasiServer can run multiple DrasiLib instances in a single process.
+# Each instance has its own:
+# - Sources
+# - Queries
+# - Reactions
+# - Stores, and where each component keeps its state
+# - Configuration store (optional)
+#
+# `analytics` and `audit` keep their queries' state in RocksDB. A persistent
+# query must be able to resume its input after a restart: the mock source
+# numbers its changes again in each process, so the queries read it through a
+# persistent `qos` channel in the same store. Persistent data is keyed by its
+# owner's ID, so these instances also keep their configuration, with the
+# component IDs, in a persistent configuration store. `monitoring` keeps
+# everything in memory.
+#
+# Use multi-instance when you need:
+# - Multi-tenant architectures
+# - Isolated processing pipelines
+# - Different persistence strategies per workload
+# - Logical separation of concerns
+#
+# API access:
+# - /api/v1/instances - List all instances
+# - /api/v1/instances/{instanceId}/sources - Instance-specific sources
+# - /api/v1/instances/{instanceId}/continuous-models - Instance-specific continuous models
+# - /api/v1/instances/{instanceId}/reactions - Instance-specific reactions
+# - /api/v1/sources (convenience) - First instance sources
+#
+# Run with: cargo run -- --config examples/configs/05-advanced-features/multi-instance.yaml
+
+# Server-level settings (shared across all instances)
+apiVersion: drasi.io/v1
+host: "0.0.0.0"
+port: 8080
+logLevel: info
+persistConfig: false
+
+autoInstallPlugins: false
+plugins:
+  - ref: plugin/continuous-model-query
+  - ref: plugin/mock
+  - ref: plugin/reaction-log
+
+# Multiple DrasiLib instances
+
+# Each instance is described by its graph definition.
+instances:
+  - configurationStore:
+      kind: redb
+      path: ./data/analytics/configuration.redb
+      keyFile: ./data/analytics/configuration.key
+    definition:
+      version: 1
+      instance:
+        id: analytics
+      defaults:
+        stateStore:
+          continuousModels: indexes
+      stateStores:
+        indexes:
+          kind: drasi.state-store/rocksdb
+          config:
+            path: ./data/analytics/index
+            memoryBudgetBytes: 536870912
+      sources:
+        analytics-events:
+          kind: drasi.source/mock
+          config:
+            dataType:
+              type: generic
+            intervalMs: 1000
+      continuousModels:
+        event-count:
+          kind: drasi.continuous-model/query
+          inputs:
+            - from: analytics-events
+              pipe: {kind: qos, stateStore: indexes, capacity: 10000}
+          config:
+            query: |
+              MATCH (e:Event)
+              RETURN count(e) AS TotalEvents
+        event-by-type:
+          kind: drasi.continuous-model/query
+          inputs:
+            - from: analytics-events
+              pipe: {kind: qos, stateStore: indexes, capacity: 10000}
+          config:
+            query: |
+              MATCH (e:Event)
+              RETURN e.type AS EventType, count(e) AS Count
+      reactions:
+        analytics-log:
+          kind: drasi.reaction/log
+          inputs: [event-count, event-by-type]
+          config:
+            routes:
+              event-count:
+                updated:
+                  template: '[ANALYTICS] Event count: {{after.TotalEvents}}'
+              event-by-type:
+                updated:
+                  template: '[ANALYTICS] Type={{after.EventType}} Count={{after.Count}}'
+  - configurationStore:
+      kind: redb
+      path: ./data/audit/configuration.redb
+      keyFile: ./data/audit/configuration.key
+    definition:
+      version: 1
+      instance:
+        id: audit
+      defaults:
+        stateStore:
+          continuousModels: indexes
+      stateStores:
+        indexes:
+          kind: drasi.state-store/rocksdb
+          config:
+            path: ./data/audit/index
+      sources:
+        audit-events:
+          kind: drasi.source/mock
+          config:
+            dataType:
+              type: generic
+            intervalMs: 2000
+      continuousModels:
+        all-audits:
+          kind: drasi.continuous-model/query
+          inputs:
+            - from: audit-events
+              pipe: {kind: qos, stateStore: indexes, capacity: 10000}
+          config:
+            query: |
+              MATCH (a:Audit)
+              RETURN a.id AS AuditId, a.user AS User, a.action AS Action, a.timestamp AS Timestamp
+      reactions:
+        audit-log:
+          kind: drasi.reaction/log
+          inputs: [all-audits]
+          config:
+            defaultTemplate:
+              added:
+                template: '[AUDIT] + Id={{after.AuditId}} User={{after.User}} Action={{after.Action}} at {{after.Timestamp}}'
+  - definition:
+      version: 1
+      instance:
+        id: monitoring
+      sources:
+        health-checks:
+          kind: drasi.source/mock
+          config:
+            dataType:
+              type: sensorReading
+            intervalMs: 500
+      continuousModels:
+        health-status:
+          kind: drasi.continuous-model/query
+          inputs: [health-checks]
+          config:
+            query: |
+              MATCH (h:Health)
+              RETURN h.service AS Service, h.status AS Status
+        unhealthy-services:
+          kind: drasi.continuous-model/query
+          inputs: [health-checks]
+          config:
+            query: |
+              MATCH (h:Health)
+              WHERE h.status <> 'healthy'
+              RETURN h.service AS Service, h.status AS Status, h.message AS Message
+      reactions:
+        monitoring-log:
+          kind: drasi.reaction/log
+          inputs: [health-status, unhealthy-services]
+          config:
+            routes:
+              health-status:
+                added:
+                  template: '[MONITORING] + Service={{after.Service}} Status={{after.Status}}'
+                updated:
+                  template: '[MONITORING] ~ Service={{after.Service}} Status={{after.Status}}'
+              unhealthy-services:
+                added:
+                  template: '[ALERT] Unhealthy service: {{after.Service}} - {{after.Status}}: {{after.Message}}'
+                updated:
+                  template: '[ALERT] Service {{after.Service}} still unhealthy: {{after.Status}}'

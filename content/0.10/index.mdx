@@ -1,0 +1,52 @@
+---
+title: Drasi 0.10 documentation
+description: Learn, build, and run change-driven solutions with DrasiLib and Drasi Server.
+tableOfContents: false
+---
+
+import LinkCards from '@components/LinkCards.astro';
+import { agentActivatorUrl } from '@lib/products';
+
+Drasi is an open-source change-driven computation platform. It detects
+meaningful changes across your existing systems, keeps the answers you care
+about current, and reacts the moment they change.
+
+Version 0.10 documents DrasiLib and Drasi Server, built on the **Computation
+Graph**: a Continuous Query is one kind of
+[Continuous Model](/0.10/concepts/continuous-models/), and you can compose
+queries with other models. To see how this differs from the runtime it
+replaces, read [Component Graph and Computation Graph](/0.10/concepts/component-and-computation-graphs/).
+
+<LinkCards items={[
+  { label: 'Start here', title: 'Get started', href: '/0.10/get-started/', body: 'Choose how to run Drasi, and follow its first tutorial.' },
+  { label: 'Understand', title: 'Concepts', href: '/0.10/concepts/', body: 'Learn how Sources, Continuous Queries, Reactions, and the Computation Graph work.' },
+  { label: 'Look up', title: 'Reference', href: '/0.10/reference/', body: 'Find query syntax, graph definitions, settings, and plugin contracts.' },
+]} />
+
+## Documentation by product
+
+Each way of running Drasi has its own tutorials, how-to guides, reference, and
+explanation.
+
+| | Tutorials | How-to guides | Reference | Explanation |
+| --- | --- | --- | --- | --- |
+| **[DrasiLib](/0.10/drasi-lib/)** | [Developer guide](/0.10/drasi-lib/tutorials/developer-guide/) | [DrasiLib how-to guides](/0.10/drasi-lib/how-to/) | [Technical reference](/0.10/reference/) | [Maintainer's guide](/0.10/drasi-lib/explanation/maintainers-guide/) |
+| **[Drasi Server](/0.10/drasi-server/)** | [Server tutorials](/0.10/drasi-server/tutorials/) | [Server how-to guides](/0.10/drasi-server/#how-to-guides) | [Server configuration](/0.10/drasi-server/reference/configuration/) | [Instances and persistence](/0.10/drasi-server/explanation/instances/) |
+| **[Drasi for Kubernetes](/0.10/drasi-kubernetes/)** | [Tutorials (0.9)](/0.9/drasi-kubernetes/tutorials/) | [How-to guides (0.9)](/0.9/drasi-kubernetes/how-to-guides/) | [Reference (0.9)](/0.9/drasi-kubernetes/reference/) | [Concepts (0.9)](/0.9/concepts/) |
+| **All** | [Get started](/0.10/get-started/) | [Get matching source](/0.10/how-to/get-the-source/) | [Query language](/0.10/reference/query-language/) and [plugin catalogue](/0.10/reference/plugins/) | [Concepts](/0.10/concepts/) |
+
+<p>
+  <a href={agentActivatorUrl}>Agent Activator</a>, for waking AI agents when
+  something changes, is in preview and has its own documentation.
+</p>
+
+## Match the documentation to your code
+
+These pages describe the current DrasiLib and Drasi Server source. The
+developer guide and imported reference pages identify the exact source revision
+they describe. To run the examples,
+[get the matching source](/0.10/how-to/get-the-source/); an older published
+crate or Server binary may expose different interfaces.
+
+[Version 0.9](/0.9/) preserves the previous documentation and its original
+examples. Community, Media Coverage, and Blog are shared by both versions.

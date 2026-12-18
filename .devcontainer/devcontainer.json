@@ -1,14 +1,13 @@
 {
-  "name": "Drasi Docs Dev Container",
-  "image": "hugomods/hugo:node-git",
-  "remoteUser": "root",
-  "postCreateCommand": "cd docs && git submodule update --init --recursive",
-  "postStartCommand": "cd docs/themes/docsy && npm install && cd ../../ && hugo server --bind 0.0.0.0 --baseURL=http://localhost:1313",
+  "name": "Drasi Docs",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-24-bookworm",
+  "remoteUser": "node",
+  "postCreateCommand": "npm ci",
+  "forwardPorts": [4321],
   "portsAttributes": {
-    "1313": {
-      "label": "Drasi Docs",
-      "onAutoForward": "notify",
-      "open": true
+    "4321": {
+      "label": "Drasi documentation",
+      "onAutoForward": "openBrowser"
     }
   }
 }

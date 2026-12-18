@@ -1,0 +1,82 @@
+---
+// The home page below its hero: how Drasi works, and an obvious next step for each reader.
+import GraphOverview from './GraphOverview.astro';
+import LinkCards from './LinkCards.astro';
+import PathCards from './PathCards.astro';
+import { agentActivatorUrl } from '../lib/products';
+
+const examples = [
+  { label: 'Retail · Drasi Server', title: 'Curbside pickup', href: '/0.10/drasi-server/tutorials/curbside-pickup/',
+    body: 'Tell staff the moment a customer arrives for a ready order, joining orders in PostgreSQL with vehicles in MySQL.' },
+  { label: 'Smart buildings · Drasi Server', title: 'Building comfort', href: '/0.10/drasi-server/tutorials/building-comfort/',
+    body: 'Calculate the comfort of every room from sensor readings, and roll it up to floors and the building.' },
+  { label: 'Security · Drasi Server', title: 'High-risk containers', href: '/0.10/drasi-server/tutorials/high-risk-containers/',
+    body: 'Keep a live list of running Kubernetes Pods that use images on a risk register.' },
+  { label: 'Operations · Drasi Server', title: 'OpenTelemetry observability', href: '/0.10/drasi-server/tutorials/otel-observability/',
+    body: 'Correlate live telemetry with deployments and service-level objectives.' },
+  { label: 'Inventory · DrasiLib', title: 'Stockroom', href: '/0.10/drasi-lib/tutorials/developer-guide/',
+    body: 'Keep a live view of the products that need replenishment inside a Rust application.' },
+  { label: 'AI agents · Agent Activator', title: 'Agent activation', href: agentActivatorUrl,
+    body: 'Wake an agent when something it is waiting for happens, instead of polling.' },
+];
+const help = [
+  { label: 'Tutorials', title: 'Learn by building', href: '/0.10/get-started/',
+    body: 'Follow a complete example from your first change to a working solution.' },
+  { label: 'How-to guides', title: 'Solve a task', href: '/0.10/#documentation-by-product',
+    body: 'Configure, run, and troubleshoot DrasiLib and Drasi Server.' },
+  { label: 'Concepts', title: 'Understand Drasi', href: '/0.10/concepts/',
+    body: 'Learn how Sources, Continuous Queries, and Reactions work, and why.' },
+  { label: 'Reference', title: 'Look it up', href: '/0.10/reference/',
+    body: 'Find query syntax, graph definitions, settings, and plugin contracts.' },
+];
+const community = [
+  { title: 'Discord', href: 'https://aka.ms/drasidiscord', body: 'Ask questions and talk with the community.' },
+  { title: 'GitHub', href: 'https://github.com/drasi-project', body: 'Browse the source, issues, and discussions.' },
+  { title: 'Contribute', href: 'https://github.com/drasi-project/docs/blob/main/CONTRIBUTING.md', body: 'Improve the documentation and the platform.' },
+  { title: 'Blog', href: '/blog/', body: 'Read about change-driven solutions and what’s new.' },
+];
+---
+
+<div class="home not-content">
+  <section class="home-band" aria-labelledby="how-drasi-works">
+    <div class="home-band-head">
+      <h2 id="how-drasi-works">How Drasi works</h2>
+      <p>Drasi watches your data sources for changes, evaluates them against your queries as they
+        happen, and triggers Reactions when the results change. No polling, and no event-processing
+        infrastructure to build.</p>
+    </div>
+    <GraphOverview />
+  </section>
+
+  <section class="home-band" aria-labelledby="which-drasi">
+    <div class="home-band-head">
+      <h2 id="which-drasi">Which Drasi is right for you?</h2>
+      <p>Every way of running Drasi uses the same concepts. Choose by what you’re building and the
+        tools you know.</p>
+    </div>
+    <PathCards />
+  </section>
+
+  <section class="home-band" aria-labelledby="what-you-can-build">
+    <div class="home-band-head">
+      <h2 id="what-you-can-build">What you can build</h2>
+      <p>Each example links to a complete solution that you can run and change.</p>
+    </div>
+    <LinkCards items={examples} />
+  </section>
+
+  <section class="home-band" aria-labelledby="find-help">
+    <div class="home-band-head">
+      <h2 id="find-help">Find the right kind of help</h2>
+      <p>The documentation is organized by what you need right now.</p>
+    </div>
+    <LinkCards columns={4} items={help} />
+  </section>
+
+  <section class="home-band" aria-labelledby="community">
+    <div class="home-band-head">
+      <h2 id="community">Join the community</h2>
+    </div>
+    <LinkCards columns={4} items={community} />
+  </section>
+</div>

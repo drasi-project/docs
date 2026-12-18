@@ -1,0 +1,26 @@
+---
+import DefaultSidebar from '@astrojs/starlight/components/Sidebar.astro';
+import { pageVersion, sitePath } from '../lib/paths';
+import { products } from '../lib/products';
+
+const current = Astro.locals.starlightRoute.entry.id;
+const version = pageVersion(current) ?? '0.10';
+---
+
+<div class="product-switcher">
+  <p class="nav-caption">Ways to run Drasi</p>
+  {products.map((product) => product.external ?
+    <a href={product.overview}>
+      <span>{product.name} <span aria-hidden="true">↗</span></span><small>{product.navTag}</small>
+    </a> :
+    <a
+      href={sitePath(`/${version}/${product.id}/`)}
+      class:list={{ active: current.startsWith(`${version}/${product.id}`) }}
+    ><span>{product.name}</span><small>{product.navTag}</small></a>)}
+</div>
+<DefaultSidebar />
+<nav class="sidebar-shared" aria-label="Project">
+  <a href={sitePath('/community/')}>Community</a>
+  <a href={sitePath('/media-coverage/')}>Media Coverage</a>
+  <a href={sitePath('/blog/')}>Blog</a>
+</nav>

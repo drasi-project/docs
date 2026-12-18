@@ -1,0 +1,96 @@
+# Copyright 2026 The Drasi Authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Drasi Server Configuration
+#
+# Edit this file to customize your configuration.
+
+id: ccc77569-0c72-4865-ac2b-3cde1ef03d8d
+host: 0.0.0.0
+port: 8080
+logLevel: info
+persistConfig: true
+persistIndex: false
+enableUi: true
+pluginRegistry: ghcr.io/drasi-project
+autoInstallPlugins: true
+plugins:
+- ref: source/postgres
+- ref: bootstrap/postgres
+- ref: reaction/log
+verifyPlugins: true
+hotReloadPlugins: false
+hotReloadDebounceMs: 2000
+sources:
+- kind: postgres
+  id: my-postgres
+  autoStart: true
+  bootstrapProvider:
+    kind: postgres
+  database: getting_started
+  host: ${DB_HOST:-localhost}
+  password: drasi_password
+  port: 5432
+  publicationName: drasi_pub
+  slotName: drasi_slot
+  sslMode: prefer
+  tableKeys:
+  - keyColumns:
+    - MessageId
+    table: Message
+  tables:
+  - Message
+  user: drasi_user
+queries:
+- id: all-messages
+  autoStart: true
+  query: |
+    MATCH (m:Message)
+    RETURN m.MessageId AS MessageId, m.From AS From, m.Message AS Message
+  queryLanguage: GQL
+  middleware: []
+  sources:
+  - sourceId: my-postgres
+    nodes: []
+    relations: []
+    pipeline: []
+  enableBootstrap: true
+  bootstrapBufferSize: 10000
+  priorityQueueCapacity: 10000
+  dispatchBufferCapacity: 1000
+  outboxCapacity: 1000
+  bootstrapTimeoutSecs: 300
+- id: hello-world-senders
+  autoStart: true
+  query: MATCH (m:Message) WHERE m.Message = 'Hello World' RETURN m.MessageId AS Id, m.From AS Sender
+  queryLanguage: Cypher
+  middleware: []
+  sources:
+  - sourceId: my-postgres
+    nodes: []
+    relations: []
+    pipeline: []
+  enableBootstrap: true
+  bootstrapBufferSize: 10000
+  outboxCapacity: 1000
+  bootstrapTimeoutSecs: 300
+reactions:
+- kind: log
+  id: log-reaction
+  queries:
+  - all-messages
+  - hello-world-senders
+  autoStart: true
+identityProviders: []
+instances: []

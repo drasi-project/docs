@@ -1,0 +1,28 @@
+---
+import { pageVersion } from '../lib/paths';
+import { versionTarget } from '../lib/navigation';
+
+const current = Astro.locals.starlightRoute.entry.id;
+const selected = pageVersion(current);
+const versions = [
+  { value: '0.10' as const, label: '0.10', description: 'Computation Graph' },
+  { value: '0.9' as const, label: '0.9', description: 'Previous documentation' },
+];
+---
+
+<details class="version-menu">
+  <summary aria-label={`Documentation version: ${selected ?? 'choose a version'}`}>
+    <span>{selected ?? 'Versions'}</span><span aria-hidden="true">⌄</span>
+  </summary>
+  <div class="version-options">
+    <p>Documentation version</p>
+    {versions.map(({ value, label, description }) => {
+      const target = versionTarget(current, value);
+      return <a href={target.href} aria-current={selected === value ? 'true' : undefined}>
+        <strong>{label}{selected === value && <span aria-hidden="true"> ✓</span>}</strong>
+        <span>{description}</span>
+        {!target.exact && <small>Open this product's documentation</small>}
+      </a>;
+    })}
+  </div>
+</details>

@@ -1,0 +1,82 @@
+# The instance's graph definition. Deployment settings are JSON environment
+# references (DRASI_MYSQL_<SETTING>, DRASI_MYSQL_REACTION_<SETTING>); see README.md.
+apiVersion: drasi.io/v1
+autoInstallPlugins: false
+enableUi: false
+host: 127.0.0.1
+hotReloadDebounceMs: 2000
+hotReloadPlugins: false
+
+# Each instance is described by its graph definition. The source's progress
+# and the reaction's delivery tracking are kept in a persistent store, so
+# their data is found again after a restart: the instance's configuration,
+# with its component IDs, is kept in a persistent configuration store.
+instances:
+  - configurationStore:
+      kind: redb
+      path: ./data/mysql/configuration.redb
+      keyFile: ./data/mysql/configuration.key
+    definition:
+      version: 1
+      instance:
+        id: mysql
+      stateStores:
+        main:
+          kind: drasi.state-store/rocksdb
+          config:
+            path: ./data/mysql/state
+      sources:
+        mysql-source:
+          kind: drasi.source/mysql-transactions
+          stateStore: main
+          bootstrap:
+            provider: mysql-source-bootstrap
+          config:
+            database: ${env-json:DRASI_MYSQL_DATABASE}
+            host: ${env-json:DRASI_MYSQL_HOST}
+            password: ${env-json:DRASI_MYSQL_PASSWORD}
+            port: ${env-json:DRASI_MYSQL_PORT}
+            serverId: ${env-json:DRASI_MYSQL_SERVER_ID}
+            sslMode: ${env-json:DRASI_MYSQL_SSL_MODE}
+            startFrom: ${env-json:DRASI_MYSQL_START_FROM}
+            tables: ${env-json:DRASI_MYSQL_TABLES}
+            user: ${env-json:DRASI_MYSQL_USER}
+      bootstrapProviders:
+        mysql-source-bootstrap:
+          kind: drasi.bootstrap-provider/mysql-coordinated
+      continuousModels:
+        all-items:
+          kind: drasi.continuous-model/query
+          inputs: [mysql-source]
+          config:
+            query: MATCH (n:items) RETURN n.id AS id,n.value AS value
+            outboxCapacity: 32
+        selected-items:
+          kind: drasi.continuous-model/query
+          inputs: [mysql-source]
+          config:
+            query: MATCH (n:items) WHERE n.id >= 2 RETURN n.id AS id,n.value AS value
+            outboxCapacity: 32
+      reactions:
+        mysql-procedures:
+          kind: drasi.reaction/mysql-storedproc
+          inputs: [all-items, selected-items]
+          stateStore: main
+          delivery: {maxStreams: 2, receiptsPerStream: 64}
+          config:
+            database: ${env-json:DRASI_MYSQL_REACTION_DATABASE}
+            defaultTemplate: ${env-json:DRASI_MYSQL_REACTION_DEFAULT_TEMPLATE}
+            host: ${env-json:DRASI_MYSQL_REACTION_HOST}
+            password: ${env-json:DRASI_MYSQL_REACTION_PASSWORD}
+            port: ${env-json:DRASI_MYSQL_REACTION_PORT}
+            sslMode: ${env-json:DRASI_MYSQL_REACTION_SSL_MODE}
+            user: ${env-json:DRASI_MYSQL_REACTION_USER}
+            # The queries keep their state in memory, so their outputs carry
+            # an identity only within one run.
+            deliveryGuarantee: atLeastOnce
+
+logLevel: info
+persistConfig: false
+pluginRegistry: ghcr.io/drasi-project
+port: 8080
+verifyPlugins: true

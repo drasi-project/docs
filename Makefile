@@ -1,46 +1,25 @@
-# Makefile for the Drasi documentation site.
-#
-# The Drasi Server tutorials are authored in the
-# github.com/drasi-project/learning-drasi-server repository and consumed here as
-# a Hugo module (NOT a git submodule). These targets simplify pulling the latest
-# tutorial content and previewing local changes before a new module tag exists.
+.PHONY: help install serve preview build check sync-sources
 
-# Directory that holds config.toml / go.mod (where Hugo runs).
-HUGO_DIR := docs
-
-# The Hugo module that provides the tutorial content.
-TUTORIALS_MODULE := github.com/drasi-project/learning-drasi-server
-
-# Version to pin when running `make update-tutorials`. Defaults to the latest
-# published tag; override for a specific release, e.g.
-#   make update-tutorials VERSION=v0.1.1
-VERSION ?= latest
-
-# Local checkout of the tutorials repo, used by `make preview-tutorials` to
-# render uncommitted/untagged tutorial changes via a Hugo module replacement.
-TUTORIALS_LOCAL ?= ../learning-drasi-server
-
-.PHONY: help update-tutorials tidy serve preview-tutorials preview-docs build
-
-help: ## Show this help.
+help: ## Show available commands.
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
-		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
+		awk 'BEGIN {FS = ":.*?## "}; {printf "  %-20s %s\n", $$1, $$2}'
 
-update-tutorials: ## Pin the tutorials module to VERSION (default: latest tag) and tidy go.mod/go.sum.
-	cd $(HUGO_DIR) && hugo mod get $(TUTORIALS_MODULE)@$(VERSION)
-	cd $(HUGO_DIR) && hugo mod tidy
-	@echo "Updated $(TUTORIALS_MODULE) to $(VERSION). Review and commit docs/go.mod and docs/go.sum."
+install: ## Install the locked website dependencies.
+	npm ci
 
-tidy: ## Tidy Hugo module requirements (go.mod / go.sum).
-	cd $(HUGO_DIR) && hugo mod tidy
+serve: ## Prepare content and run Astro at http://localhost:4321.
+	npm run dev
 
-serve: ## Run the local Hugo server against the pinned module version.
-	cd $(HUGO_DIR) && hugo server --disableFastRender
+preview: ## Serve the built production site, including search.
+	npm run preview
 
-preview-tutorials: ## Run the local Hugo server using a local checkout of the tutorials repo (TUTORIALS_LOCAL).
-	cd $(HUGO_DIR) && HUGO_MODULE_REPLACEMENTS="$(TUTORIALS_MODULE) -> $(abspath $(TUTORIALS_LOCAL))" hugo server --disableFastRender
+build: ## Build the complete static website into dist/.
+	npm run build
 
-preview-docs: preview-tutorials ## Alias of preview-tutorials.
+check: ## Check types, transformations, and the built site's internal links.
+	npm run check
+	npm run build
+	npm run check:links
 
-build: ## Build the static site into docs/public.
-	cd $(HUGO_DIR) && hugo
+sync-sources: ## Refresh snapshots from the exact revisions in sources.lock.json.
+	npm run sync:sources

@@ -1,0 +1,120 @@
+# The instance's graph definition. The PostgreSQL connection settings are
+# environment references (DRASI_PG_<SOURCE>_<SETTING>); see examples/postgres/README.md.
+apiVersion: drasi.io/v1
+autoInstallPlugins: false
+enableUi: true
+host: 0.0.0.0
+hotReloadDebounceMs: 2000
+hotReloadPlugins: false
+
+# Each instance is described by its graph definition.
+instances:
+  - definition:
+      version: 1
+      instance:
+        id: postgres-cdc-demo
+      sources:
+        app-database:
+          kind: drasi.source/postgres-changes
+          bootstrap:
+            provider: app-database-bootstrap
+          config:
+            database: ${env:DRASI_PG_APP_DATABASE_DATABASE}
+            feedbackIntervalMs: 1000
+            host: ${env:DRASI_PG_APP_DATABASE_HOST}
+            ioTimeoutMs: 10000
+            maxProtocolBytes: 8388608
+            maxTransactionBytes: 8388608
+            maxTransactionChanges: 4096
+            maxTransactionDurationMs: 30000
+            password: ${env:DRASI_PG_APP_DATABASE_PASSWORD}
+            persistent: false
+            port: ${env:DRASI_PG_APP_DATABASE_PORT}
+            publication: ${env:DRASI_PG_APP_DATABASE_PUBLICATION}
+            slotName: ${env:DRASI_PG_APP_DATABASE_SLOT_NAME}
+            slotOwnership: external
+            sslMode: ${env:DRASI_PG_APP_DATABASE_SSL_MODE}
+            tableKeys:
+            - keyColumns: [id]
+              table: users
+            - keyColumns: [order_id]
+              table: orders
+            - keyColumns: [sku]
+              table: products
+            tables: [users, orders, products]
+            user: ${env:DRASI_PG_APP_DATABASE_USER}
+      bootstrapProviders:
+        app-database-bootstrap:
+          kind: drasi.bootstrap-provider/postgres-snapshot
+          config:
+            database: ${env:DRASI_PG_APP_DATABASE_DATABASE}
+            host: ${env:DRASI_PG_APP_DATABASE_HOST}
+            password: ${env:DRASI_PG_APP_DATABASE_PASSWORD}
+            port: ${env:DRASI_PG_APP_DATABASE_PORT}
+            sslMode: ${env:DRASI_PG_APP_DATABASE_SSL_MODE}
+            tableKeys:
+            - keyColumns: [id]
+              table: users
+            - keyColumns: [order_id]
+              table: orders
+            - keyColumns: [sku]
+              table: products
+            tables: [users, orders, products]
+            user: ${env:DRASI_PG_APP_DATABASE_USER}
+      continuousModels:
+        user-changes:
+          kind: drasi.continuous-model/query
+          inputs: [app-database]
+          config:
+            query: |
+              MATCH (u:users)
+              RETURN u.id AS UserId, u.email AS Email, u.created_at AS CreatedAt
+        high-value-orders:
+          kind: drasi.continuous-model/query
+          inputs: [app-database]
+          config:
+            query: |
+              MATCH (o:orders)
+              WHERE o.total > 100
+              RETURN o.order_id AS OrderId, o.customer_id AS CustomerId, o.total AS Total
+        low-inventory:
+          kind: drasi.continuous-model/query
+          inputs: [app-database]
+          config:
+            query: |
+              MATCH (p:products)
+              WHERE p.quantity < 10
+              RETURN p.sku AS SKU, p.name AS ProductName, p.quantity AS Quantity
+      reactions:
+        cdc-logger:
+          kind: drasi.reaction/log
+          inputs: [user-changes, high-value-orders, low-inventory]
+          config:
+            routes:
+              high-value-orders:
+                added:
+                  template: '[CDC] + HIGH VALUE Order {{after.OrderId}}: ${{after.Total}} for customer {{after.CustomerId}}'
+                deleted:
+                  template: '[CDC] - Order {{before.OrderId}} cancelled'
+                updated:
+                  template: '[CDC] ~ Order {{after.OrderId}}: ${{after.Total}}'
+              low-inventory:
+                added:
+                  template: '[CDC] ⚠ LOW STOCK: {{after.ProductName}} ({{after.SKU}}) only {{after.Quantity}} left'
+                deleted:
+                  template: '[CDC] Product {{before.SKU}} removed from inventory'
+                updated:
+                  template: '[CDC] ⚠ STOCK UPDATE: {{after.ProductName}} now {{after.Quantity}} units'
+              user-changes:
+                added:
+                  template: '[CDC] + User {{after.UserId}}: {{after.Email}} (created {{after.CreatedAt}})'
+                deleted:
+                  template: '[CDC] - User {{before.UserId}} removed'
+                updated:
+                  template: '[CDC] ~ User {{after.UserId}}: {{after.Email}}'
+
+logLevel: info
+persistConfig: false
+pluginRegistry: ghcr.io/drasi-project
+port: 8080
+verifyPlugins: true

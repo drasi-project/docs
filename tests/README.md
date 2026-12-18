@@ -1,6 +1,9 @@
 # Automated document tests
 
 This project tests code snippets extracted from the documentation.
+It covers the archived Kubernetes documentation in `dist/0.9/`. Run
+`npm ci && npm run build` in the repository root before using this harness.
+The website checks in the root package are independent and do not need a cluster.
 
 ## Prerequisites
 - Docker

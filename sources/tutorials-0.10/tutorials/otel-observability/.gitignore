@@ -1,0 +1,11 @@
+# Old release downloads (not used by the local-build tutorial)
+bin/
+
+# Local environment overrides
+.env
+
+# Server runtime artifacts
+server.log
+data/
+.runtime/
+__pycache__/

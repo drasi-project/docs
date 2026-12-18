@@ -1,0 +1,90 @@
+# The instance's graph definition. The PostgreSQL connection settings are
+# environment references (DRASI_PG_<SOURCE>_<SETTING>); see examples/postgres/README.md.
+autoInstallPlugins: false
+enableUi: true
+host: 0.0.0.0
+hotReloadDebounceMs: 2000
+hotReloadPlugins: false
+
+# Each instance is described by its graph definition.
+instances:
+  - definition:
+      version: 1
+      instance:
+        id: ccc77569-0c72-4865-ac2b-3cde1ef03d8d
+      sources:
+        my-postgres:
+          kind: drasi.source/postgres-changes
+          bootstrap:
+            provider: my-postgres-bootstrap
+          config:
+            database: ${env:DRASI_PG_MY_POSTGRES_DATABASE}
+            feedbackIntervalMs: 1000
+            host: ${env:DRASI_PG_MY_POSTGRES_HOST}
+            ioTimeoutMs: 10000
+            maxProtocolBytes: 8388608
+            maxTransactionBytes: 8388608
+            maxTransactionChanges: 4096
+            maxTransactionDurationMs: 30000
+            password: ${env:DRASI_PG_MY_POSTGRES_PASSWORD}
+            persistent: false
+            port: ${env:DRASI_PG_MY_POSTGRES_PORT}
+            publication: ${env:DRASI_PG_MY_POSTGRES_PUBLICATION}
+            slotName: ${env:DRASI_PG_MY_POSTGRES_SLOT_NAME}
+            slotOwnership: external
+            sslMode: ${env:DRASI_PG_MY_POSTGRES_SSL_MODE}
+            tableKeys:
+            - keyColumns: [MessageId]
+              table: Message
+            tables: [Message]
+            user: ${env:DRASI_PG_MY_POSTGRES_USER}
+      bootstrapProviders:
+        my-postgres-bootstrap:
+          kind: drasi.bootstrap-provider/postgres-snapshot
+          config:
+            database: ${env:DRASI_PG_MY_POSTGRES_DATABASE}
+            host: ${env:DRASI_PG_MY_POSTGRES_HOST}
+            password: ${env:DRASI_PG_MY_POSTGRES_PASSWORD}
+            port: ${env:DRASI_PG_MY_POSTGRES_PORT}
+            sslMode: ${env:DRASI_PG_MY_POSTGRES_SSL_MODE}
+            tableKeys:
+            - keyColumns: [MessageId]
+              table: Message
+            tables: [Message]
+            user: ${env:DRASI_PG_MY_POSTGRES_USER}
+      continuousModels:
+        all-messages:
+          kind: drasi.continuous-model/query
+          inputs: [my-postgres]
+          config:
+            query: |
+              MATCH (m:Message)
+              RETURN m.MessageId AS MessageId, m.From AS From, m.Message AS Message
+            language: gql
+        hello-world-senders:
+          kind: drasi.continuous-model/query
+          inputs: [my-postgres]
+          config:
+            query: MATCH (m:Message) WHERE m.Message = 'Hello World' RETURN m.MessageId AS Id, m.From AS Sender
+        message-counts:
+          kind: drasi.continuous-model/query
+          inputs: [my-postgres]
+          config:
+            query: MATCH (m:Message) RETURN m.Message AS MessageText, count(m) AS Count
+        inactive-senders:
+          kind: drasi.continuous-model/query
+          inputs: [my-postgres]
+          config:
+            query: 'MATCH (m:Message) WITH m.From AS MessageFrom, max(drasi.changeDateTime(m)) AS LastMessageTimestamp WHERE LastMessageTimestamp <= datetime.realtime() - duration({ seconds: 20 }) OR drasi.trueLater(LastMessageTimestamp <= datetime.realtime() - duration({ seconds: 20 }), LastMessageTimestamp + duration({ seconds: 20 })) RETURN MessageFrom, LastMessageTimestamp'
+      reactions:
+        log-reaction:
+          kind: drasi.reaction/log
+          inputs: [all-messages, hello-world-senders]
+          config:
+            routes: {}
+
+logLevel: info
+persistConfig: true
+pluginRegistry: ghcr.io/drasi-project
+port: 8080
+verifyPlugins: true

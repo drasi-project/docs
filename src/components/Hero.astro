@@ -1,0 +1,9 @@
+---
+// The home page has its own hero; every other page with a hero uses Starlight's.
+import DefaultHero from '@astrojs/starlight/components/Hero.astro';
+import HomeHero from './HomeHero.astro';
+
+const { id } = Astro.locals.starlightRoute.entry;
+---
+
+{id === '' || id === 'index' ? <HomeHero /> : <DefaultHero />}

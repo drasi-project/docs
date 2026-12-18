@@ -29,4 +29,5 @@ matrix:
       - pre
   sources:
   - 'docs/content/**/*.md'
+  - 'content/**/*.md'
   default_encoding: utf-8

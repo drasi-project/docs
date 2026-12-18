@@ -1,0 +1,15 @@
+# Historical downloaded binaries are not used by the local build helper.
+bin/
+.runtime/
+__pycache__/
+
+# Local environment overrides
+.env
+
+# Server runtime artifacts
+server.log
+data/
+
+# Operations console dependencies and build output
+webui/node_modules/
+webui/dist/

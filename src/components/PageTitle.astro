@@ -1,0 +1,37 @@
+---
+import DefaultTitle from '@astrojs/starlight/components/PageTitle.astro';
+import { sitePath } from '../lib/paths';
+
+const { entry } = Astro.locals.starlightRoute;
+const version = entry.data.docsVersion;
+// The home page and the 0.9 landing render their own first heading.
+const ownHeading = entry.id === '' || entry.id === 'index' || entry.id === '0.9';
+const productNames: Record<string, string> = {
+  'drasi-lib': 'DrasiLib', 'drasi-server': 'Drasi Server', 'drasi-kubernetes': 'Drasi for Kubernetes',
+};
+const sectionNames: Record<string, string> = {
+  tutorial: 'Tutorial', 'how-to': 'How-to guide', reference: 'Reference', explanation: 'Explanation',
+};
+---
+
+{version && <p class="page-eyebrow">
+  <span>Drasi {version}</span>
+  {entry.data.product && productNames[entry.data.product] && <span>{productNames[entry.data.product]}</span>}
+  {entry.data.section && <span>{sectionNames[entry.data.section]}</span>}
+</p>}
+{!ownHeading && <DefaultTitle />}
+{entry.id === '0.9' && <span id="_top" aria-hidden="true"></span>}
+{(entry.data.published || entry.data.authors) && <p class="publication-meta">
+  {entry.data.authors?.join(', ')}
+  {entry.data.published && <time datetime={entry.data.published}>{entry.data.published}</time>}
+</p>}
+{entry.data.readMinutes && !ownHeading && <p class="reading-time">{entry.data.readMinutes} min read</p>}
+{entry.data.externalUrl && <p class="external-article">
+  This article is published on <strong>{new URL(entry.data.externalUrl).hostname}</strong>.
+  {' '}<a href={entry.data.externalUrl}>Read the full article &nearr;</a>
+</p>}
+{version === '0.9' && <aside class="archive-notice" aria-label="Archived version">
+  You are reading the preserved <strong>0.9 documentation</strong>.
+  <a href={sitePath('/0.10/')}>Explore Computation Graph documentation for 0.10.</a>
+</aside>}
+<p class="version-fallback" data-version-fallback role="status" hidden></p>

@@ -1,0 +1,20 @@
+# Log reaction
+
+`drasi-reaction-log` provides `drasi.reaction/log` (implementation `1`,
+configuration version `1`, plugin ABI 0.1). It writes each standard graph
+change as one line, rendered by a per-output Handlebars template or formatted
+as JSON or a compact one-line form, to the host's logger (also when loaded as a
+plugin library, through the SDK's logging bridge), stdout or stderr. Each input
+completes (`Handled`) after its lines are emitted.
+
+```sh
+cargo build -p drasi-reaction-log --features dynamic-plugin
+```
+
+- **[DESIGN.md](DESIGN.md)**: rendering and validation, routing, render-failure
+  policy, delivery profile, lifecycle and management.
+- **[CONFIGURATION.md](CONFIGURATION.md)**: every field with defaults and update
+  boundaries, the template reference (context, helpers, routing) and examples.
+
+Minimal configuration: `{}` logs every change as JSON at `info` on target
+`drasi.log`.

@@ -268,3 +268,16 @@ wget
 workspace's
 youtube
 ConfigValue
+ABI
+lockfile
+loopback
+optimizers
+OTel
+OTLP
+pagefind
+QoS
+Rego
+rollouts
+SLO
+SQLite
+tableOfContents

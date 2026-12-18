@@ -1,0 +1,9 @@
+/target/
+/plugin/target/
+/state/
+/stockroom.key
+!/Cargo.lock
+!/plugin/Cargo.lock
+/reorders.txt
+/reorder-list.txt
+/secrets.env

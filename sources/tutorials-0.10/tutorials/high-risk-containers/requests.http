@@ -1,0 +1,76 @@
+# Copyright 2025 The Drasi Authors.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# =============================================================================
+# Drasi Server High Risk Containers - HTTP Requests
+# =============================================================================
+# Use with the VSCode REST Client extension (humao.rest-client) or similar.
+# API documentation is served at http://localhost:8380/api/v1/docs/
+
+@baseUrl = http://127.0.0.1:8380
+@sseUrl = http://127.0.0.1:8381
+@instance = {{baseUrl}}/api/v1/instances/high-risk-containers-server
+
+### ==========================================================================
+### Health & Info
+### ==========================================================================
+
+### Health check
+GET {{baseUrl}}/health
+
+### List API versions
+GET {{baseUrl}}/api/versions
+
+### Confirm the instance is running, with each component's status
+GET {{instance}}/runtime
+
+### The instance's graph definition
+GET {{instance}}/definition
+Accept: application/yaml
+
+### ==========================================================================
+### Components
+### ==========================================================================
+
+### List the sources
+GET {{instance}}/sources
+
+### The PostgreSQL source's status
+GET {{instance}}/sources/devops/status
+
+### The HTTP source that receives the Pods from the relay
+GET {{instance}}/sources/k8s/status
+
+### List the queries
+GET {{instance}}/continuous-models
+
+### List the reactions
+GET {{instance}}/reactions
+
+### The optional webhook reaction's status (after enabling it)
+GET {{instance}}/reactions/discord-alerts/status
+
+### The optional webhook reaction's latest log entries, such as failed delivery attempts
+GET {{instance}}/reactions/discord-alerts/logs?limit=3
+
+### ==========================================================================
+### Results, through the dashboard SSE reaction
+### ==========================================================================
+
+### Running containers whose image is high risk
+GET {{sseUrl}}/snapshot/high-risk-containers
+
+### Every change (SSE; stop the request to disconnect)
+GET {{sseUrl}}/events
+Accept: text/event-stream

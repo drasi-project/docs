@@ -1,0 +1,41 @@
+---
+title: Concepts
+description: Understand how Drasi detects and reacts to meaningful changes in your data.
+section: explanation
+tableOfContents: false
+---
+
+import LinkCards from '@components/LinkCards.astro';
+
+Drasi is an open-source change-driven computation platform. It simplifies
+building **change-driven solutions**: you describe the changes, conditions, and
+collections that matter, and Drasi detects them across your existing systems
+and reacts the moment they change.
+
+These pages explain how Drasi works and why. The ideas apply however you run
+Drasi. Installation, configuration, and APIs belong to
+[DrasiLib](/0.10/drasi-lib/), [Drasi Server](/0.10/drasi-server/), and
+[Drasi for Kubernetes](/0.10/drasi-kubernetes/).
+
+## The essentials
+
+<LinkCards columns={2} items={[
+  { title: 'Why Drasi?', href: '/0.10/concepts/overview/', body: 'The problem Drasi solves, how it works, and when to use it.' },
+  { title: 'Sources', href: '/0.10/concepts/sources/', body: 'Connect Drasi to the databases and systems you already run.' },
+  { title: 'Continuous Queries', href: '/0.10/concepts/continuous-queries/', body: 'Describe what matters and get an always-current result, with a precise account of every change.' },
+  { title: 'Middleware', href: '/0.10/concepts/middleware/', body: 'Reshape and enrich incoming changes before a query evaluates them.' },
+  { title: 'Reactions', href: '/0.10/concepts/reactions/', body: 'Act automatically when the results you care about change.' },
+  { title: 'Change-driven solutions', href: '/0.10/concepts/solution-design/', body: 'Patterns for observing changes, conditions, collections, and the absence of change.' },
+]} />
+
+## The Computation Graph
+
+<LinkCards columns={2} items={[
+  { title: 'Continuous Models', href: '/0.10/concepts/continuous-models/', body: 'Queries are one kind of continuously maintained computation. Views, policies, optimizers, and your own models are others.' },
+  { title: 'The Computation Graph', href: '/0.10/concepts/computation-graph/', body: 'How components, connections, and resources compose into one application.' },
+  { title: 'State and recovery', href: '/0.10/concepts/state-and-recovery/', body: 'What must be preserved for processing to restart correctly.' },
+  { title: 'Component Graph and Computation Graph', href: '/0.10/concepts/component-and-computation-graphs/', body: 'How the Computation Graph compares with the runtime it replaces.' },
+]} />
+
+For exact names, settings, and contracts, use the [glossary](/0.10/reference/glossary/)
+and the [technical reference](/0.10/reference/).

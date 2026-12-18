@@ -1,0 +1,215 @@
+# Copyright 2025 The Drasi Authors.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# =============================================================================
+# Drasi Server - High Risk Containers Tutorial
+# =============================================================================
+# Builds a real-time dashboard of running containers whose image is flagged as
+# high risk. A PostgreSQL table ("RiskyImage") lists risky image tags; the live
+# Pods of a Kubernetes namespace reach an HTTP source through a small relay
+# (scripts/demo.py runs ../../scripts/k8s_relay.py). A reusable query
+# publishes container inventory; the risk query joins it to RiskyImage.
+# =============================================================================
+
+apiVersion: drasi.io/v1
+host: "${SERVER_HOST:-127.0.0.1}"
+port: ${SERVER_PORT:-8380}
+logLevel: "${LOG_LEVEL:-info}"
+persistConfig: false
+
+# scripts/demo.py builds Server and the plugins this tutorial uses from the
+# sibling local checkouts. Server loads plugins only from that private,
+# hash-verified folder.
+autoInstallPlugins: false
+
+instances:
+  # The `devops` source keeps its replication position in the durable store
+  # under its component ID. Predictable IDs give it the same ID at every start,
+  # so it finds that position again.
+  - predictableComponentIds: true
+    definition:
+      version: 1
+      instance:
+        id: high-risk-containers-server
+
+      # The PostgreSQL source keeps its position in its replication slot here
+      # (RocksDB, under .runtime/data).
+      stateStores:
+        durable:
+          kind: drasi.state-store/rocksdb
+          config:
+            path: ./data/durable
+
+# =============================================================================
+# Sources
+# =============================================================================
+      sources:
+        # PostgreSQL source: the list of high risk image tags.
+        devops:
+          kind: drasi.source/postgres-changes
+          stateStore: durable
+          bootstrap:
+            provider: devops-bootstrap
+          config:
+            host: ${env:POSTGRES_HOST:-127.0.0.1}
+            port: ${env:POSTGRES_PORT:-5732}
+            database: high_risk_containers
+            user: drasi_user
+            password: ${env:POSTGRES_PASSWORD}
+            sslMode: disable
+            # The publication is created by database/init.sql; the source creates
+            # and owns its replication slot.
+            publication: drasi_high_risk_containers_pub
+            coordinatedSnapshot: true
+            persistent: true
+            # Quoted/PascalCase so the node label matches (i:RiskyImage).
+            tables: [RiskyImage]
+            tableKeys:
+              - table: RiskyImage
+                keyColumns: [Id]
+
+        # HTTP source: the live Pods of the tutorial's namespace. Drasi has no
+        # Kubernetes source plugin yet, so the relay watches the Pods with
+        # kubectl and sends each change here through Server's push route. Each
+        # Pod is a `Pod` node with name, namespace, phase and a `containers`
+        # list of {name, image} objects, which the query unwinds below. The
+        # source keeps nothing: after a restart the relay sends the Pods again.
+        k8s:
+          kind: drasi.source/http
+          config:
+            host: 127.0.0.1
+            port: ${env:K8S_SOURCE_PORT:-8382}
+
+      bootstrapProviders:
+        # Paired with devops: reads the existing rows with the source's settings.
+        devops-bootstrap:
+          kind: drasi.bootstrap-provider/postgres-coordinated-changes
+
+# =============================================================================
+# Continuous Queries
+# =============================================================================
+      continuousModels:
+        # Normalize Pod container lists once and publish them as ContainerImage
+        # nodes. Other queries can read them without another subscription or
+        # unwind.
+        pod-containers:
+          kind: drasi.continuous-model/query
+          inputs:
+            - from: k8s
+              config:
+                pipeline: [extract-containers]
+          config:
+            middleware:
+              - kind: unwind
+                name: extract-containers
+                config:
+                  Pod:
+                    - selector: $.containers[*]
+                      label: Container
+                      key: $.name
+                      relation: OWNS
+            query: |
+              MATCH (p:Pod)-[:OWNS]->(c:Container)
+              RETURN
+                p.name AS pod,
+                p.namespace AS namespace,
+                c.name AS container,
+                c.image AS image
+            result:
+              label: ContainerImage
+
+        # The risky-image join consumes derived ContainerImage nodes, not raw Pods.
+        high-risk-containers:
+          kind: drasi.continuous-model/query
+          inputs: [pod-containers, devops]
+          config:
+            joins:
+              - id: HAS_IMAGE
+                keys:
+                  - {label: ContainerImage, property: image}
+                  - {label: RiskyImage, property: Image}
+            query: |
+              MATCH (c:ContainerImage)-[:HAS_IMAGE]->(i:RiskyImage)
+              RETURN
+                c.pod AS pod,
+                c.namespace AS namespace,
+                c.container AS container,
+                c.image AS image,
+                i.Reason AS reason,
+                i.Mitigation AS mitigation
+            result:
+              label: HighRiskContainer
+
+# =============================================================================
+# Reactions
+# =============================================================================
+      reactions:
+        # SSE reaction - serves the risky containers to the dashboard page
+        # (python3 scripts/demo.py dashboard): GET /snapshot/high-risk-containers
+        # returns the current rows and GET /events streams every change.
+        dashboard:
+          kind: drasi.reaction/sse
+          inputs: [high-risk-containers]
+          config:
+            host: 127.0.0.1
+            port: ${env:DASHBOARD_SSE_PORT:-8381}
+            heartbeatIntervalMs: 15000
+            # The dashboard page's origin; scripts/demo.py sets it from DASHBOARD_PORT.
+            corsAllowedOrigins: ["${env:DASHBOARD_ORIGIN:-http://127.0.0.1:3000}"]
+
+  # ===========================================================================
+  # Optional: Discord alerts (HTTP reaction)
+  # ===========================================================================
+  # Posts a message to a Discord channel whenever a high risk container appears
+  # (added) or is resolved (deleted). To enable it:
+  #   1. The local build already includes the HTTP reaction plugin.
+  #   2. Uncomment the reaction block below, retaining its indentation.
+  #   3. Set DISCORD_WEBHOOK_URL to your Discord webhook URL, or to the local
+  #      receiver (http://127.0.0.1:8390/, see ../../scripts/webhook_receiver.py),
+  #      and restart the server.
+  # See the "Optional: Webhook Alerts" step in the tutorial for the full walkthrough.
+  #
+        # discord-alerts:
+        #   kind: drasi.reaction/http
+        #   inputs: [high-risk-containers]
+        #   config:
+        #     url: ${env:DISCORD_WEBHOOK_URL}
+        #     timeoutMs: 30000
+        #     outputTemplates:
+        #       routes:
+        #         high-risk-containers:
+        #           added:
+        #             method: POST
+        #             headers:
+        #               Content-Type: application/json
+        #             template: |
+        #               {
+        #                 "content": "🚨 **High risk container detected**\n• **Pod:** `{{after.pod}}` (namespace `{{after.namespace}}`)\n• **Container:** `{{after.container}}`\n• **Image:** `{{after.image}}`\n• **Reason:** {{after.reason}}\n• **Mitigation:** {{after.mitigation}}"
+        #               }
+        #           updated:
+        #             method: POST
+        #             headers:
+        #               Content-Type: application/json
+        #             template: |
+        #               {
+        #                 "content": "🚨 **High risk container updated**\n• **Pod:** `{{after.pod}}`\n• **Image:** `{{after.image}}`\n• **Reason:** {{after.reason}}\n• **Mitigation:** {{after.mitigation}}"
+        #               }
+        #           deleted:
+        #             method: POST
+        #             headers:
+        #               Content-Type: application/json
+        #             template: |
+        #               {
+        #                 "content": "✅ **High risk container resolved**\n• **Pod:** `{{before.pod}}`\n• **Image:** `{{before.image}}`"
+        #               }

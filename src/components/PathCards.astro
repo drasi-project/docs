@@ -1,0 +1,36 @@
+---
+// The ways to run Drasi, chosen by what the reader is building and the tools they know.
+import { sitePath } from '../lib/paths';
+import { products } from '../lib/products';
+
+interface Props {
+  headingLevel?: 'h2' | 'h3';
+}
+
+const { headingLevel = 'h3' } = Astro.props;
+const Heading = headingLevel;
+---
+
+<div class="cards-container not-content">
+<ul class="path-cards" role="list">
+  {products.map((product) => <li class:list={['path-card', `path-card--${product.id}`]}>
+    <div class="path-card-top">
+      <span class="path-card-badge">{product.badge}</span>
+    </div>
+    <Heading class="path-card-title">{product.name}</Heading>
+    <p class="path-card-summary">{product.summary}</p>
+    <p class="path-card-caption">Choose it if</p>
+    <ul class="path-card-reasons" role="list">
+      {product.chooseIf.map((reason) => <li>{reason}</li>)}
+    </ul>
+    <p class="path-card-tools"><span>You’ll use</span> {product.tools}</p>
+    {product.note && <p class="path-card-note">{product.note}</p>}
+    <div class="path-card-actions">
+      <a class="path-card-start" href={sitePath(product.start.href)}>
+        {product.start.label}{product.external && <span aria-hidden="true"> ↗</span>}
+      </a>
+      {!product.external && <a href={sitePath(product.overview)}>Overview</a>}
+    </div>
+  </li>)}
+</ul>
+</div>
